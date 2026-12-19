@@ -1276,3 +1276,37 @@ body[data-tab="coin"] .topbar { display: none; }
 a.switch { text-decoration: none; }
 a.set-row { display: block; text-decoration: none; color: inherit; }
 a.btn { text-decoration: none; }
+
+
+/* ===== Swarm Desk theme (2026-12-19) — override layer only; delete this block to revert ===== */
+:root {
+  --bg: #080b10;
+  --card: #0d1117;
+  --card-2: #151b24;
+  --separator: rgba(56, 189, 248, 0.12);
+  --green: #10f0a0;
+  --red: #ff4d6d;
+  --orange: #ffb020;
+  --yellow: #ffb020;
+  --cyan: #22d3ee;
+}
+html, body {
+  background:
+    radial-gradient(1200px 600px at 10% -10%, rgba(16,240,160,0.06), transparent 60%),
+    radial-gradient(900px 500px at 110% 0%, rgba(34,211,238,0.05), transparent 60%),
+    #080b10;
+  background-attachment: fixed;
+}
+.topbar, .tabbar { background: rgba(8,11,16,0.85); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
+.tabbar { border-top: 1px solid rgba(34,211,238,0.12); }
+.bot-card, .stat, .social-card, .acct-block, .live-frame, .chart-wrap, .sheet, .set-group, .layer-strip {
+  border: 1px solid rgba(56,189,248,0.10);
+}
+.hero, .stat, .bot-card { box-shadow: 0 0 0 1px rgba(16,240,160,0.04), 0 0 24px -12px rgba(16,240,160,0.35); }
+.hero, .balance-row, .stat, .act-val, .coin-px, .coin-chg, .today-pct, .live-age, .odometer, .pos-line, .mult-pill {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+.live-dot, .status-dot { box-shadow: 0 0 8px currentColor, 0 0 2px currentColor; }
+.brand { letter-spacing: 0.01em; }
+.paper-badge, .pill { border: 1px solid rgba(255,176,32,0.25); }
