@@ -3,7 +3,7 @@
 (function (global) {
   const R2 = "https://pub-e27f8a8bc1d642dc92a5e9ba7c48ec53.r2.dev";
   const LS = "desk.d";
-  const INTERVAL = 15;
+  const INTERVAL = 5;
   const REQUIRED = ["state.json", "chart.json"];
   const OPTIONAL = ["activity.json", "bots.json", "orders.json", "account.json", "settings.json", "coins.json"];
 

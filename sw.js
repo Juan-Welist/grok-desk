@@ -1,14 +1,15 @@
-/* Swarm Desk shell worker v5. Network-first for shell so updates appear immediately; never cache R2 data. */
-const CACHE = "grok-desk-shell-v5";
+/* Swarm Desk shell worker v6. Network-first for shell so updates appear immediately; never cache R2 data. */
+const CACHE = "grok-desk-shell-v6";
 const SHELL = [
   "./",
   "./index.html",
-  "./css/app.css?v=5",
-  "./js/data.js?v=5",
-  "./js/odometer.js?v=5",
-  "./js/chart.js?v=5",
-  "./js/screens.js?v=5",
-  "./js/app.js?v=5",
+  "./css/app.css?v=6",
+  "./js/data.js?v=6",
+  "./js/odometer.js?v=6",
+  "./js/chart.js?v=6",
+  "./js/screens.js?v=6",
+  "./js/swarm.js?v=6",
+  "./js/app.js?v=6",
   "./manifest.json",
   "./apple-touch-icon.png",
   "./icons/icon-192.png",
@@ -56,7 +57,6 @@ self.addEventListener("fetch", (event) => {
     event.respondWith(fetch(event.request).catch(() => caches.match(event.request)));
     return;
   }
-  // Network-first for shell HTML/CSS/JS so updates show up immediately on reload
   event.respondWith(
     fetch(event.request, { cache: "no-cache" })
       .then((res) => {

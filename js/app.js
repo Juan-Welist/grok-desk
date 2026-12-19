@@ -564,6 +564,7 @@
     renderLive(state, evt.screenUrl);
     renderHomeExtras(evt);
     renderHud(evt);
+    if (window.SwarmCockpit) window.SwarmCockpit.render(evt);
     const marks = evt.activity && ((evt.activity.tonight || evt.activity.rows || []).length);
     bellDot.classList.toggle("is-on", !!marks);
     renderCurrent();
@@ -580,7 +581,7 @@
 
   if ("serviceWorker" in navigator) {
     window.addEventListener("load", () => {
-      navigator.serviceWorker.register("sw.js?v=5").catch(() => { /* optional */ });
+      navigator.serviceWorker.register("sw.js?v=6").catch(() => { /* optional */ });
     });
   }
 
@@ -598,7 +599,7 @@
           second: "2-digit",
           hour12: false,
         }).format(new Date());
-        clk.textContent = fmt + " CET";
+        clk.textContent = fmt.slice(0, 5);
       } catch (_) {
         clk.textContent = new Date().toTimeString().slice(0, 8);
       }
