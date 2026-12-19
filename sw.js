@@ -1,15 +1,15 @@
-/* Swarm Desk shell worker v6. Network-first for shell so updates appear immediately; never cache R2 data. */
-const CACHE = "grok-desk-shell-v6";
+/* Swarm Core shell worker v7. Network-first for shell; never cache R2 data. */
+const CACHE = "grok-desk-shell-v7";
 const SHELL = [
   "./",
   "./index.html",
-  "./css/app.css?v=6",
-  "./js/data.js?v=6",
-  "./js/odometer.js?v=6",
-  "./js/chart.js?v=6",
-  "./js/screens.js?v=6",
-  "./js/swarm.js?v=6",
-  "./js/app.js?v=6",
+  "./css/app.css?v=7",
+  "./js/data.js?v=7",
+  "./js/odometer.js?v=7",
+  "./js/chart.js?v=7",
+  "./js/screens.js?v=7",
+  "./js/swarm.js?v=7",
+  "./js/app.js?v=7",
   "./manifest.json",
   "./apple-touch-icon.png",
   "./icons/icon-192.png",
@@ -28,11 +28,7 @@ function isDataRequest(url) {
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
-    caches
-      .open(CACHE)
-      .then((cache) => cache.addAll(SHELL))
-      .catch(() => {})
-      .then(() => self.skipWaiting())
+    caches.open(CACHE).then((c) => c.addAll(SHELL)).catch(() => {}).then(() => self.skipWaiting())
   );
 });
 

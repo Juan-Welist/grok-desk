@@ -1,20 +1,10 @@
-/* Swarm Desk v6 — 60fps Swarm Particle Core, Sonar Radar, Sniping Laser Arcs & Live Cockpit Widgets.
-   100% powered by real R2 JSON feeds (state, chart, activity, orders, bots, coins, account). */
+/* Swarm Core v7 — Central Grok Core + 8 Real Desk Agent Nodes + Neural Spider Conduits + Interactive Drawer.
+   100% powered by real R2 JSON data (state, bots, activity, coins, orders, account, chart). */
 (function (global) {
   function esc(s) {
     return String(s ?? "").replace(/[&<>"']/g, (c) => ({
       "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
     }[c]));
-  }
-
-  function hashStr(s) {
-    let h = 2166136261;
-    const str = String(s || "");
-    for (let i = 0; i < str.length; i++) {
-      h ^= str.charCodeAt(i);
-      h = Math.imul(h, 16777619);
-    }
-    return h >>> 0;
   }
 
   function fmtTime(ts) {
@@ -26,11 +16,22 @@
         timeZone: "Europe/Rome",
         hour: "2-digit",
         minute: "2-digit",
+        second: "2-digit",
         hour12: false,
       }).format(d);
     } catch (_) {
-      return d.toTimeString().slice(0, 5);
+      return d.toTimeString().slice(0, 8);
     }
+  }
+
+  function fmtAge(ts) {
+    if (!ts) return "—";
+    const t = Date.parse(ts);
+    if (!Number.isFinite(t)) return "—";
+    const s = Math.max(0, Math.round((Date.now() - t) / 1000));
+    if (s < 60) return s + "s";
+    if (s < 3600) return Math.floor(s / 60) + "m";
+    return Math.floor(s / 3600) + "h";
   }
 
   function fmtCompactUsd(n) {
@@ -67,6 +68,15 @@
     return [];
   }
 
+  function getOrders(evt) {
+    const ord = evt && evt.orders;
+    if (!ord) return [];
+    if (Array.isArray(ord)) return ord;
+    if (Array.isArray(ord.orders)) return ord.orders;
+    if (Array.isArray(ord.rows)) return ord.rows;
+    return [];
+  }
+
   function classifyTag(row) {
     const k = String((row && (row.kind || row.event || row.verdict || row.status)) || "").toLowerCase();
     const t = String((row && row.title) || "").toLowerCase();
@@ -78,43 +88,32 @@
     return { label: "SCAN", cls: "is-scan" };
   }
 
-  // ---------- 1. 60fps Organic Emerald Swarm Particle Field ----------
-  class SwarmCore {
+  // ---------- Ambient Energy Filaments behind the Central Grok Core ----------
+  class NeuralField {
     constructor(canvas) {
       this.canvas = canvas;
       this.ctx = canvas ? canvas.getContext("2d") : null;
       this.particles = [];
-      this.burst = 0;
-      this.burstColor = "#00ffc6";
       this.t = 0;
-      this.running = false;
+      this.burst = 0;
       this.w = 0;
       this.h = 0;
+      this.running = false;
       if (this.canvas && this.ctx) {
-        this._initParticles();
+        for (let i = 0; i < 120; i++) {
+          this.particles.push({
+            angle: (Math.PI * 2 * i) / 120 + (Math.random() - 0.5) * 0.3,
+            r: 58 + Math.random() * 115,
+            spd: (0.0018 + Math.random() * 0.004) * (i % 2 === 0 ? 1 : -1),
+            phase: Math.random() * Math.PI * 2,
+            len: 8 + Math.random() * 18,
+            cyan: i % 3 === 0,
+            alpha: 0.14 + Math.random() * 0.34,
+          });
+        }
         this.resize();
         window.addEventListener("resize", () => this.resize());
         this.start();
-      }
-    }
-
-    _initParticles() {
-      this.particles = [];
-      const count = 210;
-      for (let i = 0; i < count; i++) {
-        const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.4;
-        const layer = Math.random();
-        this.particles.push({
-          angle,
-          baseR: 34 + layer * 105,
-          speed: (0.002 + Math.random() * 0.0055) * (Math.random() < 0.5 ? 1 : -1),
-          wobbleFreq: 0.8 + Math.random() * 2.2,
-          wobbleAmp: 6 + Math.random() * 18,
-          phase: Math.random() * Math.PI * 2,
-          len: 10 + Math.random() * 26,
-          alpha: 0.20 + Math.random() * 0.58,
-          cyan: Math.random() < 0.24,
-        });
       }
     }
 
@@ -122,17 +121,14 @@
       if (!this.canvas || !this.ctx) return;
       const rect = this.canvas.getBoundingClientRect();
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      this.w = Math.max(220, rect.width || 320);
-      this.h = Math.max(220, rect.height || 300);
+      this.w = Math.max(260, rect.width || 560);
+      this.h = Math.max(260, rect.height || 520);
       this.canvas.width = Math.round(this.w * dpr);
       this.canvas.height = Math.round(this.h * dpr);
       this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     }
 
-    pulse(tone) {
-      this.burst = 1.0;
-      this.burstColor = tone === "kill" ? "#ff5e3a" : "#00ffc6";
-    }
+    pulse() { this.burst = 1.0; }
 
     start() {
       if (this.running || !this.ctx) return;
@@ -148,655 +144,533 @@
 
     draw() {
       const ctx = this.ctx;
-      const w = this.w;
-      const h = this.h;
+      const w = this.w, h = this.h;
       if (!w || !h) return;
-      const cx = w * 0.5;
-      const cy = h * 0.5;
-      const scale = Math.min(w, h) / 310;
-
+      const cx = w * 0.5, cy = h * 0.5;
+      const scale = Math.min(w, h) / 480;
       ctx.clearRect(0, 0, w, h);
-      this.t += 0.016;
-      if (this.burst > 0.01) this.burst *= 0.94;
-      else this.burst = 0;
+      this.t += 0.015;
+      if (this.burst > 0.01) this.burst *= 0.93; else this.burst = 0;
 
-      // Soft core emerald aura
-      const auraR = (130 + Math.sin(this.t * 1.4) * 8 + this.burst * 22) * scale;
-      const grad = ctx.createRadialGradient(cx, cy, 12 * scale, cx, cy, auraR);
-      grad.addColorStop(0, "rgba(0, 255, 198, 0.34)");
-      grad.addColorStop(0.45, "rgba(0, 230, 160, 0.14)");
-      grad.addColorStop(0.8, "rgba(34, 211, 238, 0.04)");
-      grad.addColorStop(1, "rgba(0, 0, 0, 0)");
-      ctx.fillStyle = grad;
+      // Central core radial glow
+      const rAura = (165 + Math.sin(this.t * 1.2) * 8 + this.burst * 24) * scale;
+      const g = ctx.createRadialGradient(cx, cy, 18 * scale, cx, cy, rAura);
+      g.addColorStop(0, "rgba(0, 255, 157, 0.24)");
+      g.addColorStop(0.45, "rgba(34, 211, 238, 0.10)");
+      g.addColorStop(1, "rgba(0, 0, 0, 0)");
+      ctx.fillStyle = g;
       ctx.beginPath();
-      ctx.arc(cx, cy, auraR, 0, Math.PI * 2);
+      ctx.arc(cx, cy, rAura, 0, Math.PI * 2);
       ctx.fill();
 
-      // Organic glowing neural filaments radiating & swirling around core
+      // Subtle swirling neural energy filaments
       ctx.save();
       ctx.globalCompositeOperation = "lighter";
       ctx.lineCap = "round";
-      for (let i = 0; i < this.particles.length; i++) {
-        const p = this.particles[i];
-        p.angle += p.speed * (1 + this.burst * 2.2);
-        const r = (p.baseR + Math.sin(this.t * p.wobbleFreq + p.phase) * p.wobbleAmp + this.burst * 14) * scale;
-        const x1 = cx + Math.cos(p.angle) * r;
-        const y1 = cy + Math.sin(p.angle) * r;
-        const tangent = p.angle + (p.speed >= 0 ? 1.15 : -1.15) + Math.sin(this.t + p.phase) * 0.35;
-        const seg = p.len * scale;
-        const x2 = x1 + Math.cos(tangent) * seg;
-        const y2 = y1 + Math.sin(tangent) * seg;
-
+      for (const p of this.particles) {
+        p.angle += p.spd * (1 + this.burst * 2);
+        const rad = (p.r + Math.sin(this.t * 1.6 + p.phase) * 10 + this.burst * 10) * scale;
+        const x1 = cx + Math.cos(p.angle) * rad;
+        const y1 = cy + Math.sin(p.angle) * rad;
+        const tan = p.angle + (p.spd > 0 ? 1.2 : -1.2);
+        const x2 = x1 + Math.cos(tan) * p.len * scale;
+        const y2 = y1 + Math.sin(tan) * p.len * scale;
         ctx.beginPath();
         ctx.moveTo(x1, y1);
         ctx.lineTo(x2, y2);
-        ctx.lineWidth = p.cyan ? 1.0 : 1.25;
-        const a = Math.min(0.95, p.alpha * (0.78 + 0.22 * Math.sin(this.t * 2 + p.phase)) + this.burst * 0.25);
-        ctx.strokeStyle = p.cyan
-          ? "rgba(34, 211, 238, " + a.toFixed(3) + ")"
-          : "rgba(0, 255, 198, " + a.toFixed(3) + ")";
+        ctx.lineWidth = 1.1;
+        const a = Math.min(0.85, p.alpha + this.burst * 0.2);
+        ctx.strokeStyle = p.cyan ? ("rgba(34, 211, 238, " + a.toFixed(3) + ")") : ("rgba(0, 255, 157, " + a.toFixed(3) + ")");
         ctx.stroke();
       }
       ctx.restore();
-
-      // Pulse ring on live tick
-      if (this.burst > 0.04) {
-        const ringR = (38 + (1 - this.burst) * 110) * scale;
-        ctx.save();
-        ctx.beginPath();
-        ctx.arc(cx, cy, ringR, 0, Math.PI * 2);
-        ctx.strokeStyle = this.burstColor;
-        ctx.globalAlpha = this.burst * 0.55;
-        ctx.lineWidth = 1.8;
-        ctx.stroke();
-        ctx.restore();
-      }
     }
   }
 
-  // ---------- 2. 60fps Sonar Radar ----------
-  class SwarmRadar {
-    constructor(canvas) {
-      this.canvas = canvas;
-      this.ctx = canvas ? canvas.getContext("2d") : null;
-      this.angle = -Math.PI / 2;
-      this.blips = [];
-      this.w = 0;
-      this.h = 0;
-      this.running = false;
-      if (this.canvas && this.ctx) {
-        this.resize();
-        window.addEventListener("resize", () => this.resize());
-        this.start();
+  // ---------- Build the 8 Real Desk Agents from Live R2 Data ----------
+  function buildEightAgents(evt) {
+    const st = (evt && evt.state) || {};
+    const botsList = (evt && evt.bots && evt.bots.bots) || [];
+    const stBots = st.bots || [];
+    const coins = getCoins(evt);
+    const rows = getActivityRows(evt);
+    const acct = (evt && evt.account) || {};
+
+    const findBot = (key) => {
+      const b1 = botsList.find((b) => String(b.key || b.name || "").toLowerCase() === key);
+      const b2 = stBots.find((b) => String(b.name || "").toLowerCase() === key);
+      return { ...(b2 || {}), ...(b1 || {}) };
+    };
+
+    const hbStatus = (b) => {
+      if (b && b.paused) return "paused";
+      if (b && b.alive) return "alive";
+      if (b && b.heartbeat) {
+        const age = (Date.now() - Date.parse(b.heartbeat)) / 1000;
+        if (Number.isFinite(age) && age < 120) return "alive";
+        return "stale";
       }
-    }
+      return "down";
+    };
 
-    resize() {
-      if (!this.canvas || !this.ctx) return;
-      const rect = this.canvas.getBoundingClientRect();
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      const side = Math.max(160, Math.min(rect.width || 200, 240));
-      this.w = side;
-      this.h = side;
-      this.canvas.width = Math.round(side * dpr);
-      this.canvas.height = Math.round(side * dpr);
-      this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    }
+    const scanB = findBot("scanner");
+    const anaB = findBot("analyst");
+    const braB = findBot("brain");
+    const exeB = findBot("executor");
+    const riskB = findBot("risk");
 
-    setCoins(coins) {
-      this.blips = (coins || []).slice(0, 14).map((c, idx) => {
-        const h = hashStr(c.mint || c.symbol || idx);
-        const theta = ((h % 3600) / 3600) * Math.PI * 2;
-        const score = Number(c.score);
-        // Higher score / open position sits closer to center
-        const normDist = c.has_position ? 0.28 : Number.isFinite(score) ? Math.max(0.22, 0.92 - (score / 100) * 0.65) : (0.30 + ((h >> 8) % 60) / 100);
-        const v = String(c.verdict || c.status || "").toLowerCase();
-        const color = c.has_position ? "#00ffc6"
-          : (v === "pass" || v === "ok" || c.has_audit) ? "#22d3ee"
-          : (v === "kill" || v === "reject" || v === "rejected") ? "#ff5e3a"
-          : "#ffd166";
-        return {
-          symbol: String(c.symbol || "?").slice(0, 6),
-          theta,
-          dist: normDist,
-          color,
-          hot: idx === 0 || !!c.has_position,
-        };
-      });
-    }
+    const syncAgeSec = evt && evt.fetchedAt ? Math.max(0, Math.round((Date.now() - evt.fetchedAt.getTime()) / 1000)) : null;
+    const pubStatus = syncAgeSec != null && syncAgeSec <= 35 ? "alive" : syncAgeSec != null && syncAgeSec <= 120 ? "stale" : "down";
+    const openCount = Array.isArray(st.open_positions) ? st.open_positions.length : 0;
+    const runningCount = (evt && evt.bots && evt.bots.running != null) ? evt.bots.running : (st.bots_running || 0);
+    const mode = String(st.mode || "LIVE").toUpperCase();
 
-    start() {
-      if (this.running || !this.ctx) return;
-      this.running = true;
-      const reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-      const loop = () => {
-        if (!this.running) return;
-        this.draw();
-        if (!reduced) requestAnimationFrame(loop);
-      };
-      requestAnimationFrame(loop);
-    }
+    const decisionsFor = (key) => {
+      const b = findBot(key);
+      if (b && Array.isArray(b.decisions) && b.decisions.length) return b.decisions;
+      return rows.filter((r) => String(r.bot || "").toLowerCase() === key);
+    };
 
-    draw() {
-      const ctx = this.ctx;
-      const w = this.w;
-      const h = this.h;
-      if (!w || !h) return;
-      const cx = w / 2;
-      const cy = h / 2;
-      const R = Math.min(w, h) * 0.45;
-      ctx.clearRect(0, 0, w, h);
-      this.angle = (this.angle + 0.022) % (Math.PI * 2);
-
-      // Concentric range rings
-      ctx.strokeStyle = "rgba(56, 189, 248, 0.14)";
-      ctx.lineWidth = 1;
-      [0.33, 0.66, 1.0].forEach((f) => {
-        ctx.beginPath();
-        ctx.arc(cx, cy, R * f, 0, Math.PI * 2);
-        ctx.stroke();
-      });
-
-      // Crosshairs
-      ctx.strokeStyle = "rgba(56, 189, 248, 0.08)";
-      ctx.beginPath();
-      ctx.moveTo(cx - R, cy); ctx.lineTo(cx + R, cy);
-      ctx.moveTo(cx, cy - R); ctx.lineTo(cx, cy + R);
-      ctx.stroke();
-
-      // Rotating sonar sweep wedge
-      const sweepSpan = 0.55;
-      ctx.save();
-      ctx.beginPath();
-      ctx.moveTo(cx, cy);
-      ctx.arc(cx, cy, R, this.angle - sweepSpan, this.angle);
-      ctx.closePath();
-      const swGrad = ctx.createRadialGradient(cx, cy, 4, cx, cy, R);
-      swGrad.addColorStop(0, "rgba(0, 255, 198, 0.35)");
-      swGrad.addColorStop(1, "rgba(0, 255, 198, 0.06)");
-      ctx.fillStyle = swGrad;
-      ctx.fill();
-
-      // Leading edge beam
-      ctx.beginPath();
-      ctx.moveTo(cx, cy);
-      ctx.lineTo(cx + Math.cos(this.angle) * R, cy + Math.sin(this.angle) * R);
-      ctx.strokeStyle = "rgba(0, 255, 198, 0.78)";
-      ctx.lineWidth = 1.6;
-      ctx.stroke();
-      ctx.restore();
-
-      // Real token blips
-      for (const b of this.blips) {
-        const bx = cx + Math.cos(b.theta) * R * b.dist;
-        const by = cy + Math.sin(b.theta) * R * b.dist;
-        let diff = (this.angle - b.theta) % (Math.PI * 2);
-        if (diff < 0) diff += Math.PI * 2;
-        const ping = diff < 0.7 ? (1 - diff / 0.7) : 0;
-
-        ctx.save();
-        if (b.hot || ping > 0.1) {
-          ctx.beginPath();
-          ctx.arc(bx, by, 5 + ping * 6, 0, Math.PI * 2);
-          ctx.strokeStyle = b.color;
-          ctx.globalAlpha = 0.25 + ping * 0.55;
-          ctx.lineWidth = 1.2;
-          ctx.stroke();
-        }
-        ctx.beginPath();
-        ctx.arc(bx, by, b.hot ? 4.2 : 3.0, 0, Math.PI * 2);
-        ctx.fillStyle = b.color;
-        ctx.shadowColor = b.color;
-        ctx.shadowBlur = 8;
-        ctx.globalAlpha = 0.78 + ping * 0.22;
-        ctx.fill();
-        ctx.restore();
-      }
-    }
+    return [
+      {
+        id: "scanner",
+        name: "SCANNER",
+        role: "New Pairs / PumpPortal",
+        color: "#22d3ee",
+        status: hbStatus(scanB),
+        metric: coins.length + " coins",
+        task: scanB.headline || (coins[0] ? ("Watching $" + coins[0].symbol) : "Listening PumpPortal"),
+        heartbeat: scanB.heartbeat || st.ts,
+        activePulse: coins.length > 0 || hbStatus(scanB) === "alive",
+        decisions: decisionsFor("scanner"),
+        slot: "orb-0",
+      },
+      {
+        id: "analyst",
+        name: "ANALYST",
+        role: "8-Layer Audit & Rank",
+        color: "#a855f7",
+        status: hbStatus(anaB),
+        metric: anaB.score != null ? ("Score " + Math.round(anaB.score)) : ("HB " + fmtAge(anaB.heartbeat)),
+        task: anaB.headline || "Scoring liquidity & rug checks",
+        heartbeat: anaB.heartbeat || st.ts,
+        activePulse: hbStatus(anaB) === "alive",
+        decisions: decisionsFor("analyst"),
+        slot: "orb-1",
+      },
+      {
+        id: "brain",
+        name: "BRAIN",
+        role: "Sizer $4-$5 & Setup",
+        color: "#c084fc",
+        status: hbStatus(braB),
+        metric: braB.size_line || ("HB " + fmtAge(braB.heartbeat)),
+        task: braB.headline || "Evaluating entry setups",
+        heartbeat: braB.heartbeat || st.ts,
+        activePulse: hbStatus(braB) === "alive",
+        decisions: decisionsFor("brain"),
+        slot: "orb-2",
+      },
+      {
+        id: "executor",
+        name: "EXECUTOR",
+        role: "FOMO Sniper Exec",
+        color: "#00ff9d",
+        status: hbStatus(exeB),
+        metric: (exeB.bar && exeB.bar.label) || (openCount > 0 ? (openCount + " open") : "Ready"),
+        task: exeB.headline || (st.lane && st.lane.label) || "Standing by on FOMO",
+        heartbeat: exeB.heartbeat || st.ts,
+        activePulse: openCount > 0 || (exeB.bar && exeB.bar.state && exeB.bar.state !== "idle"),
+        decisions: decisionsFor("executor"),
+        slot: "orb-3",
+      },
+      {
+        id: "risk",
+        name: "RISK",
+        role: "Stop -25% & Trail 20%",
+        color: "#ff4d6d",
+        status: hbStatus(riskB),
+        metric: openCount > 0 ? (openCount + " guarded") : "-25% / -30%",
+        task: riskB.headline || "Enforcing stop & night limit",
+        heartbeat: riskB.heartbeat || st.ts,
+        activePulse: openCount > 0 || hbStatus(riskB) === "alive",
+        decisions: decisionsFor("risk"),
+        slot: "orb-4",
+      },
+      {
+        id: "publisher",
+        name: "PUBLISHER",
+        role: "Live R2 Feed (~9s)",
+        color: "#22d3ee",
+        status: pubStatus,
+        metric: syncAgeSec != null ? (syncAgeSec + "s ago") : "syncing",
+        task: "Streaming R2 JSON telemetry",
+        heartbeat: st.ts,
+        activePulse: pubStatus === "alive",
+        decisions: rows.slice(0, 6),
+        slot: "orb-5",
+      },
+      {
+        id: "telegram",
+        name: "TELEGRAM",
+        role: "Owner Alerts",
+        color: "#f59e0b",
+        status: st.ts ? "alive" : "stale",
+        metric: rows.length + " ops",
+        task: (acct.pushes && acct.pushes.label) || "@GrokWrenBot live alerts",
+        heartbeat: st.ts,
+        activePulse: rows.length > 0,
+        decisions: rows.slice(0, 6),
+        slot: "orb-6",
+      },
+      {
+        id: "desk",
+        name: "DESK",
+        role: "Core Orchestrator",
+        color: "#00ff9d",
+        status: runningCount > 0 || st.ts ? "alive" : "down",
+        metric: mode + " · " + runningCount + " on",
+        task: openCount > 0 ? (openCount + " live position(s)") : "Coordinating 8-agent swarm",
+        heartbeat: st.ts,
+        activePulse: runningCount > 0,
+        decisions: rows.slice(0, 8),
+        slot: "orb-7",
+      },
+    ];
   }
 
-  // ---------- 3. Animated Sniping Laser Arcs SVG Overlay ----------
-  function updateSnipeArcs(hasActivity) {
-    const svg = document.getElementById("snipeSvg");
-    const cockpit = document.getElementById("swarmCockpit");
-    const core = document.getElementById("swarmCoreEmblem");
-    if (!svg || !cockpit || !core) return;
+  // ---------- Render Curved SVG Neural Spider Conduits ----------
+  let lastAgents = [];
+  let selectedAgentId = null;
 
-    if (window.innerWidth < 1024) {
+  function drawSpiderConduits(agents) {
+    const svg = document.getElementById("spiderSvg");
+    const arena = document.getElementById("neuralArena");
+    const sun = document.getElementById("grokSun");
+    if (!svg || !arena || !sun) return;
+
+    if (window.innerWidth < 860) {
       svg.innerHTML = "";
       return;
     }
 
-    const base = cockpit.getBoundingClientRect();
-    if (!base.width || !base.height) return;
+    const base = arena.getBoundingClientRect();
+    const sRect = sun.getBoundingClientRect();
+    if (!base.width || !base.height || !sRect.width) return;
+
     svg.setAttribute("viewBox", "0 0 " + Math.round(base.width) + " " + Math.round(base.height));
-
-    const centerOf = (id, ox = 0.5, oy = 0.5) => {
-      const el = document.getElementById(id);
-      if (!el) return null;
-      const r = el.getBoundingClientRect();
-      if (!r.width || !r.height) return null;
-      return {
-        x: r.left - base.left + r.width * ox,
-        y: r.top - base.top + r.height * oy,
-      };
-    };
-
-    const c = centerOf("swarmCoreEmblem", 0.5, 0.5);
-    if (!c) return;
-
-    const targets = [
-      { pt: centerOf("cockpitTarget", 0.65, 0.28), color: "#00ffc6", bend: -42, cls: "arc-green" },
-      { pt: centerOf("cockpitWallet", 0.58, 0.16), color: "#00ffc6", bend: 24, cls: "arc-green-2" },
-      { pt: centerOf("cockpitLog", 0.72, 0.12), color: "#ff5e3a", bend: 78, cls: "arc-coral" },
-    ].filter((t) => !!t.pt);
+    const cx = sRect.left - base.left + sRect.width * 0.5;
+    const cy = sRect.top - base.top + sRect.height * 0.5;
 
     const defs = `<defs>
-      <filter id="laserGlow" x="-30%" y="-30%" width="160%" height="160%">
-        <feGaussianBlur stdDeviation="3.5" result="blur"/>
-        <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+      <filter id="nodeGlow" x="-40%" y="-40%" width="180%" height="180%">
+        <feGaussianBlur stdDeviation="2.8" result="b"/>
+        <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
       </filter>
     </defs>`;
 
-    const paths = targets.map((t, idx) => {
-      const mx = (c.x + t.pt.x) * 0.5 + t.bend;
-      const my = (c.y + t.pt.y) * 0.5 - Math.abs(t.bend) * 0.25;
-      const d = `M ${c.x.toFixed(1)} ${c.y.toFixed(1)} Q ${mx.toFixed(1)} ${my.toFixed(1)} ${t.pt.x.toFixed(1)} ${t.pt.y.toFixed(1)}`;
-      const pid = "snipePath" + idx;
+    const paths = agents.map((ag, idx) => {
+      const nodeEl = document.getElementById("agent-node-" + ag.id);
+      if (!nodeEl) return "";
+      const nr = nodeEl.getBoundingClientRect();
+      const nx = nr.left - base.left + nr.width * 0.5;
+      const ny = nr.top - base.top + nr.height * 0.5;
+
+      // Subtle perpendicular curve offset for cyber-circuit elegance
+      const dx = nx - cx;
+      const dy = ny - cy;
+      const mx = (cx + nx) * 0.5 - dy * 0.14;
+      const my = (cy + ny) * 0.5 + dx * 0.14;
+      const pid = "conduit-" + ag.id;
+      const d = `M ${cx.toFixed(1)} ${cy.toFixed(1)} Q ${mx.toFixed(1)} ${my.toFixed(1)} ${nx.toFixed(1)} ${ny.toFixed(1)}`;
+
+      const isActive = ag.status === "alive" && ag.activePulse;
+      const strokeOp = isActive ? "0.62" : "0.20";
+      const sw = isActive ? "1.9" : "1.2";
+
+      const pulseDot = isActive
+        ? `<circle r="3.2" fill="#ffffff" filter="url(#nodeGlow)">
+             <animateMotion dur="${(2.1 + (idx % 4) * 0.55).toFixed(2)}s" repeatCount="indefinite">
+               <mpath href="#${pid}"/>
+             </animateMotion>
+           </circle>`
+        : "";
+
       return `
-        <path id="${pid}" class="snipe-arc ${t.cls}" d="${d}" fill="none" stroke="${t.color}" stroke-width="2.2" filter="url(#laserGlow)" />
-        <circle r="3.4" fill="#ffffff" filter="url(#laserGlow)">
-          <animateMotion dur="${(2.4 + idx * 0.7).toFixed(1)}s" repeatCount="indefinite" rotate="auto">
-            <mpath href="#${pid}"/>
-          </animateMotion>
-        </circle>
-        <circle cx="${t.pt.x.toFixed(1)}" cy="${t.pt.y.toFixed(1)}" r="4" fill="${t.color}" opacity="0.9" filter="url(#laserGlow)"/>
+        <path id="${pid}" d="${d}" fill="none" stroke="${ag.color}" stroke-width="${sw}" opacity="${strokeOp}" stroke-linecap="round" ${isActive ? 'filter="url(#nodeGlow)"' : ""} />
+        ${pulseDot}
       `;
     }).join("");
 
     svg.innerHTML = defs + paths;
-    svg.classList.toggle("is-hot", !!hasActivity);
   }
 
-  // ---------- 4. Cockpit Data Renderers (100% Real Data) ----------
-  let coreInst = null;
-  let radarInst = null;
-  let lastTickSig = "";
-
-  function ensureCanvases() {
-    if (!coreInst) {
-      const sc = document.getElementById("swarmCanvas");
-      if (sc) coreInst = new SwarmCore(sc);
-    }
-    if (!radarInst) {
-      const rc = document.getElementById("radarCanvas");
-      if (rc) radarInst = new SwarmRadar(rc);
-    }
-  }
-
-  function renderMiniSpark(chartData) {
-    const el = document.getElementById("miniSpark");
-    if (!el) return;
-    const pts = (chartData && ((chartData.LIVE && chartData.LIVE.points) || (chartData["1H"] && chartData["1H"].points))) || [];
-    if (pts.length < 2) {
-      el.innerHTML = '<line x1="2" y1="14" x2="78" y2="14" stroke="#00ffc6" stroke-width="1.5" stroke-dasharray="2 3" opacity="0.5"/>';
-      return;
-    }
-    const vals = pts.map((p) => Number(p.v ?? p[1] ?? 0)).filter(Number.isFinite);
-    if (vals.length < 2) return;
-    const min = Math.min(...vals);
-    const max = Math.max(...vals);
-    const span = max - min || 1;
-    const w = 80;
-    const h = 26;
-    const coords = vals.map((v, i) => {
-      const x = 2 + (i / (vals.length - 1)) * (w - 4);
-      const y = h - 3 - ((v - min) / span) * (h - 6);
-      return x.toFixed(1) + "," + y.toFixed(1);
-    }).join(" ");
-    const up = vals[vals.length - 1] >= vals[0];
-    const col = up ? "#00ffc6" : "#ff3b6b";
-    el.innerHTML = `<polyline fill="none" stroke="${col}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" points="${coords}" />`;
-  }
-
-  function renderTimeSales(evt) {
-    const el = document.getElementById("cockpitSales");
-    if (!el) return;
-    const rows = getActivityRows(evt);
-    const coins = getCoins(evt);
-
-    const items = [];
-    rows.slice(0, 8).forEach((r) => {
-      const tag = classifyTag(r);
-      const sym = r.symbol || (r.title ? String(r.title).split(/\s+/)[0] : "—");
-      items.push({
-        time: fmtTime(r.ts),
-        sym: String(sym).slice(0, 10),
-        tag,
-        val: r.value || r.subtitle || "—",
-        mint: r.mint || "",
-        dest: r.dest || (r.kind === "rejected" ? "audit" : "coin"),
-      });
-    });
-
-    // If activity is light, stream live coins from coins.json so Time & Sales stays alive!
-    if (items.length < 8 && coins.length) {
-      coins.slice(0, 10).forEach((c) => {
-        if (items.length >= 9) return;
-        const tag = classifyTag(c);
-        const val = c.volume_m5 != null ? fmtCompactUsd(c.volume_m5)
-          : c.liquidity_usd != null ? fmtCompactUsd(c.liquidity_usd)
-          : c.score != null ? ("S " + Math.round(Number(c.score)))
-          : (c.has_position ? "OPEN" : c.has_audit ? "AUDIT" : "LIVE");
-        items.push({
-          time: fmtTime(c.ts || (evt.state && evt.state.ts)),
-          sym: String(c.symbol || "?").slice(0, 10),
-          tag,
-          val,
-          mint: c.mint || "",
-          dest: c.has_audit ? "audit" : "coin",
-        });
-      });
-    }
-
-    if (!items.length) {
-      el.innerHTML = '<div class="ck-empty">Waiting for live stream...</div>';
-      return;
-    }
-
-    el.innerHTML = items.map((it) => `
-      <button type="button" class="ts-row" data-dest="${esc(it.dest)}" data-mint="${esc(it.mint)}">
-        <span class="ts-time">${esc(it.time)}</span>
-        <span class="ts-sym">${esc(it.sym)}</span>
-        <span class="ts-pill ${it.tag.cls}">${esc(it.tag.label)}</span>
-        <span class="ts-val">${esc(String(it.val).slice(0, 12))}</span>
-      </button>
-    `).join("");
-  }
-
-  function renderChange5m(evt) {
-    const el = document.getElementById("cockpitChange");
-    if (!el) return;
-    const coins = getCoins(evt).slice(0, 8);
-    if (!coins.length) {
-      el.innerHTML = '<div class="ck-empty">No coins tracked yet</div>';
-      return;
-    }
-    el.innerHTML = coins.map((c) => {
-      const chg = c.change_5m != null ? Number(c.change_5m)
-        : c.h1_change_pct != null ? Number(c.h1_change_pct)
-        : null;
-      let pctWidth = 18;
-      let isNeg = false;
-      let label = "LIVE";
-      if (Number.isFinite(chg)) {
-        isNeg = chg < 0;
-        pctWidth = Math.max(8, Math.min(100, Math.abs(chg) * 2.2));
-        label = fmtPct(chg);
-      } else if (Number.isFinite(Number(c.score))) {
-        const sc = Number(c.score);
-        isNeg = sc < 50;
-        pctWidth = Math.max(10, Math.min(100, sc));
-        label = "S" + Math.round(sc);
-      } else if (Number.isFinite(Number(c.liquidity_usd))) {
-        pctWidth = Math.max(12, Math.min(100, (Number(c.liquidity_usd) / 80000) * 100));
-        label = fmtCompactUsd(c.liquidity_usd);
-      } else {
-        isNeg = String(c.verdict || "").toLowerCase() === "kill";
-        pctWidth = c.has_position ? 85 : c.has_audit ? 55 : 28;
-        label = c.has_position ? "OPEN" : c.has_audit ? "AUD" : "NEW";
-      }
+  function renderOrbitalNodes(agents) {
+    const host = document.getElementById("orbitalNodes");
+    if (!host) return;
+    host.innerHTML = agents.map((ag) => {
+      const stCls = ag.status === "alive" ? "is-alive" : ag.status === "paused" || ag.status === "stale" ? "is-warn" : "is-down";
+      const selCls = selectedAgentId === ag.id ? "is-selected" : "";
       return `
-        <button type="button" class="chg-row" data-dest="${c.has_audit ? "audit" : "coin"}" data-mint="${esc(c.mint || "")}">
-          <span class="chg-sym">${esc(String(c.symbol || "?").slice(0, 8))}</span>
-          <div class="chg-track">
-            <div class="chg-neg">${isNeg ? `<i style="width:${pctWidth.toFixed(0)}%"></i>` : ""}</div>
-            <span class="chg-axis"></span>
-            <div class="chg-pos">${!isNeg ? `<i style="width:${pctWidth.toFixed(0)}%"></i>` : ""}</div>
+        <button type="button" class="agent-node ${ag.slot} ${stCls} ${selCls}" id="agent-node-${ag.id}" data-agent="${ag.id}" style="--node-accent:${ag.color}">
+          <div class="an-top">
+            <span class="an-dot"></span>
+            <span class="an-name">${esc(ag.name)}</span>
+            <span class="an-metric">${esc(ag.metric)}</span>
           </div>
-          <span class="chg-num ${isNeg ? "is-down" : "is-up"}">${esc(label)}</span>
+          <div class="an-task">${esc(ag.task)}</div>
         </button>
       `;
     }).join("");
   }
 
-  function renderAgentChecks(evt) {
-    const el = document.getElementById("cockpitChecks");
-    const badge = document.getElementById("checksTargetLabel");
-    if (!el) return;
-    const bots = (evt && evt.bots && evt.bots.bots) || (evt && evt.state && evt.state.bots) || [];
-    const coins = getCoins(evt);
-    const activePos = (evt && evt.state && evt.state.open_positions && evt.state.open_positions[0]) || null;
-    if (badge) {
-      badge.textContent = activePos
-        ? ("$" + (activePos.symbol || "POS"))
-        : (coins[0] ? ("$" + coins[0].symbol) : "Swarm");
-    }
-    if (!bots.length) {
-      el.innerHTML = '<div class="ck-empty">Connecting to agents...</div>';
+  function renderDrawer(agentId) {
+    const drawer = document.getElementById("agentDrawer");
+    const body = document.getElementById("agentDrawerBody");
+    if (!drawer || !body) return;
+    if (!agentId) {
+      drawer.hidden = true;
+      selectedAgentId = null;
       return;
     }
-    const passCount = bots.filter((b) => b.alive && !b.paused).length;
-    const rowsHtml = bots.map((b) => {
-      const alive = !!b.alive && !b.paused;
-      const pct = alive ? 86 : b.paused ? 38 : 14;
-      const name = b.name || b.key || "Agent";
-      const sub = b.headline || (alive ? "active" : b.paused ? "paused" : "idle");
-      return `
-        <div class="chk-row ${alive ? "is-pass" : "is-wait"}">
-          <span class="chk-name">${esc(name)}</span>
-          <div class="chk-bar"><i style="width:${pct}%"></i></div>
-          <span class="chk-note">${esc(String(sub).slice(0, 26))}</span>
-          <span class="chk-mark">${alive ? "✓" : "•"}</span>
-        </div>
-      `;
-    }).join("");
-    el.innerHTML = rowsHtml + `
-      <div class="chk-foot">
-        <span class="is-up">${passCount}/${bots.length} agents online</span>
-        <span>live telemetry</span>
-      </div>
-    `;
-  }
-
-  function renderSpectrum(evt) {
-    const el = document.getElementById("cockpitSpectrum");
-    const sub = document.getElementById("spectrumSub");
-    if (!el) return;
-    const coins = getCoins(evt).slice(0, 6);
-    if (!coins.length) {
-      el.innerHTML = '<div class="ck-empty">Awaiting volume...</div>';
-      return;
-    }
-    const metricOf = (c, idx) => {
-      if (Number.isFinite(Number(c.volume_m5)) && Number(c.volume_m5) > 0) return Number(c.volume_m5);
-      if (Number.isFinite(Number(c.liquidity_usd)) && Number(c.liquidity_usd) > 0) return Number(c.liquidity_usd);
-      if (Number.isFinite(Number(c.score)) && Number(c.score) > 0) return Number(c.score);
-      return c.has_position ? 95 : c.has_audit ? 68 : Math.max(22, 60 - idx * 7);
-    };
-    const vals = coins.map(metricOf);
-    const maxV = Math.max(...vals, 1);
-    const topCoin = coins[0];
-    if (sub && topCoin) {
-      const mLabel = topCoin.volume_m5 != null ? ("5m vol " + fmtCompactUsd(topCoin.volume_m5))
-        : topCoin.liquidity_usd != null ? ("liq " + fmtCompactUsd(topCoin.liquidity_usd))
-        : (coins.length + " coins live");
-      sub.textContent = "$" + String(topCoin.symbol || "").slice(0, 8) + " · " + mLabel;
-    }
-
-    el.innerHTML = coins.map((c, idx) => {
-      const segs = Math.max(2, Math.min(10, Math.round((vals[idx] / maxV) * 10)));
-      const hot = idx === 0 || !!c.has_position;
-      let blocks = "";
-      for (let s = 10; s >= 1; s--) {
-        const on = s <= segs;
-        blocks += `<span class="led ${on ? (hot ? "is-emerald" : "is-cyan") : ""}"></span>`;
-      }
-      return `
-        <button type="button" class="spec-col" data-dest="${c.has_audit ? "audit" : "coin"}" data-mint="${esc(c.mint || "")}">
-          <div class="spec-stack">${blocks}</div>
-          <span class="spec-lbl">${esc(String(c.symbol || "?").slice(0, 5))}</span>
-        </button>
-      `;
-    }).join("");
-  }
-
-  function renderWinRate(evt) {
-    const el = document.getElementById("cockpitWinrate");
-    const sub = document.getElementById("winrateSub");
-    const hdrW = document.getElementById("hudWins");
-    const hdrL = document.getElementById("hudLosses");
-    if (!el) return;
-    const rows = getActivityRows(evt);
-    let wins = 0, losses = 0, passes = 0, kills = 0, buys = 0;
-    rows.forEach((r) => {
+    const ag = lastAgents.find((a) => a.id === agentId);
+    if (!ag) return;
+    selectedAgentId = agentId;
+    const stLabel = ag.status === "alive" ? "ONLINE" : ag.status === "paused" ? "PAUSED" : ag.status === "stale" ? "STALE" : "OFFLINE";
+    const rowsHtml = (ag.decisions || []).slice(0, 8).map((r) => {
       const tag = classifyTag(r);
-      const val = String(r.value || "");
-      if (tag.label === "BUY") buys++;
-      if (tag.label === "PASS") passes++;
-      if (tag.label === "KILL") kills++;
-      if (tag.label === "SELL" && val.startsWith("+")) wins++;
-      if ((tag.label === "SELL" || tag.label === "KILL") && val.startsWith("-")) losses++;
-    });
-    if (hdrW) hdrW.textContent = wins + " W";
-    if (hdrL) hdrL.textContent = losses + " L";
-    if (sub) sub.textContent = "night " + wins + "W / " + losses + "L · " + rows.length + " ops";
-
-    const bars = [
-      { lbl: "W", val: wins, cls: "is-emerald" },
-      { lbl: "L", val: losses, cls: "is-coral" },
-      { lbl: "BUY", val: buys, cls: "is-cyan" },
-      { lbl: "PASS", val: passes, cls: "is-emerald" },
-      { lbl: "KILL", val: kills, cls: "is-coral" },
-    ];
-    const maxB = Math.max(...bars.map((b) => b.val), 1);
-    el.innerHTML = bars.map((b) => {
-      const h = b.val > 0 ? Math.max(14, Math.round((b.val / maxB) * 100)) : 6;
       return `
-        <div class="wr-col">
-          <span class="wr-num">${b.val}</span>
-          <div class="wr-track"><i class="${b.cls}" style="height:${h}%"></i></div>
-          <span class="wr-lbl">${b.lbl}</span>
+        <div class="dr-row">
+          <span class="dr-time">${esc(fmtTime(r.ts))}</span>
+          <span class="ts-pill ${tag.cls}">${esc(tag.label)}</span>
+          <span class="dr-title">${esc(r.title || r.symbol || "Event")}</span>
+          <span class="dr-val">${esc(r.value || r.subtitle || "")}</span>
         </div>
       `;
-    }).join("");
+    }).join("") || '<div class="ck-empty">No recent events recorded for this agent yet.</div>';
+
+    body.innerHTML = `
+      <div class="dr-head" style="--node-accent:${ag.color}">
+        <div>
+          <div class="dr-kicker">${esc(ag.role)}</div>
+          <h3>${esc(ag.name)}</h3>
+        </div>
+        <span class="dr-status is-${ag.status}">${stLabel}</span>
+      </div>
+      <div class="dr-stats">
+        <div><span>METRIC</span><strong>${esc(ag.metric)}</strong></div>
+        <div><span>HEARTBEAT</span><strong>${esc(fmtAge(ag.heartbeat))} ago</strong></div>
+      </div>
+      <div class="dr-task">${esc(ag.task)}</div>
+      <div class="dr-subhead">RECENT AGENT TELEMETRY</div>
+      <div class="dr-list">${rowsHtml}</div>
+    `;
+    drawer.hidden = false;
+    renderOrbitalNodes(lastAgents);
+    requestAnimationFrame(() => drawSpiderConduits(lastAgents));
   }
 
-  function renderWalletBar(evt) {
-    const el = document.getElementById("cockpitWalletCards");
-    const handleEl = document.getElementById("walletHandle");
-    if (!el) return;
+  // ---------- Surrounding Compact Rails & Bottom Deck ----------
+  function renderLeftRail(evt) {
+    const scanEl = document.getElementById("railScanner");
+    const rankEl = document.getElementById("railRanks");
+    const coins = getCoins(evt);
+
+    if (scanEl) {
+      if (!coins.length) {
+        scanEl.innerHTML = '<div class="ck-empty">Scanning new pairs...</div>';
+      } else {
+        scanEl.innerHTML = coins.slice(0, 7).map((c) => {
+          const chg = c.change_5m != null ? Number(c.change_5m) : c.h1_change_pct != null ? Number(c.h1_change_pct) : null;
+          const chgStr = Number.isFinite(chg) ? fmtPct(chg) : (c.liquidity_usd != null ? fmtCompactUsd(c.liquidity_usd) : (c.has_position ? "OPEN" : "LIVE"));
+          const chgCls = Number.isFinite(chg) ? (chg >= 0 ? "is-up" : "is-down") : "is-cyan";
+          const tag = classifyTag(c);
+          return `
+            <button type="button" class="rail-coin" data-dest="${c.has_audit ? "audit" : "coin"}" data-mint="${esc(c.mint || "")}">
+              <span class="rc-sym">$${esc(String(c.symbol || "?").slice(0, 9))}</span>
+              <span class="ts-pill ${tag.cls}">${esc(tag.label)}</span>
+              <span class="rc-val ${chgCls}">${esc(chgStr)}</span>
+            </button>
+          `;
+        }).join("");
+      }
+    }
+
+    if (rankEl) {
+      if (!coins.length) {
+        rankEl.innerHTML = '<div class="ck-empty">Awaiting ranked setups...</div>';
+      } else {
+        rankEl.innerHTML = coins.slice(0, 6).map((c, idx) => {
+          const sc = Number.isFinite(Number(c.score)) ? Number(c.score) : (c.has_position ? 94 : c.has_audit ? 68 : Math.max(25, 72 - idx * 8));
+          const w = Math.max(12, Math.min(100, sc));
+          const lbl = Number.isFinite(Number(c.score)) ? ("S" + Math.round(sc)) : (c.liquidity_usd != null ? fmtCompactUsd(c.liquidity_usd) : "#" + (idx + 1));
+          return `
+            <button type="button" class="rank-row" data-dest="${c.has_audit ? "audit" : "coin"}" data-mint="${esc(c.mint || "")}">
+              <span class="rk-sym">${esc(String(c.symbol || "?").slice(0, 8))}</span>
+              <div class="rk-bar"><i style="width:${w.toFixed(0)}%"></i></div>
+              <span class="rk-lbl">${esc(lbl)}</span>
+            </button>
+          `;
+        }).join("");
+      }
+    }
+  }
+
+  function renderRightRail(evt) {
+    const posEl = document.getElementById("railPositions");
+    const feedEl = document.getElementById("railFeed");
+    const st = (evt && evt.state) || {};
+    const positions = Array.isArray(st.open_positions) ? st.open_positions : [];
+    const rows = getActivityRows(evt);
+
+    if (posEl) {
+      if (!positions.length) {
+        posEl.innerHTML = '<div class="pos-flat">Flat · Hunting top setups</div>';
+      } else {
+        posEl.innerHTML = positions.map((p) => `
+          <button type="button" class="pos-item" data-dest="coin" data-mint="${esc(p.mint || "")}">
+            <span class="pos-sym">$${esc(p.symbol || "POS")}</span>
+            <span class="pos-meta">${esc(p.size_usd != null ? global.Screens.formatUsd(p.size_usd) : "OPEN")}</span>
+          </button>
+        `).join("");
+      }
+    }
+
+    if (feedEl) {
+      if (!rows.length) {
+        feedEl.innerHTML = '<div class="ck-empty">Waiting for live events...</div>';
+      } else {
+        feedEl.innerHTML = rows.slice(0, 6).map((r) => {
+          const tag = classifyTag(r);
+          return `
+            <button type="button" class="feed-item" data-dest="${r.kind === "rejected" ? "audit" : "coin"}" data-mint="${esc(r.mint || "")}">
+              <span class="fi-time">${esc(fmtTime(r.ts).slice(0, 5))}</span>
+              <span class="ts-pill ${tag.cls}">${esc(tag.label)}</span>
+              <span class="fi-title">${esc(String(r.title || "").slice(0, 18))}</span>
+              <span class="fi-val">${esc(String(r.value || "").slice(0, 10))}</span>
+            </button>
+          `;
+        }).join("");
+      }
+    }
+  }
+
+  function renderBottomDeck(evt) {
+    const ordEl = document.getElementById("deckOrders");
+    const riskEl = document.getElementById("deckRisk");
     const st = (evt && evt.state) || {};
     const acct = (evt && evt.account) || {};
-    const coins = getCoins(evt);
+    const orders = getOrders(evt);
     const rows = getActivityRows(evt);
-    const bots = (evt && evt.bots && evt.bots.bots) || st.bots || [];
-    const running = (evt && evt.bots && evt.bots.running != null) ? evt.bots.running : bots.filter((b) => b.alive).length;
-    const openPos = Array.isArray(st.open_positions) ? st.open_positions.length : 0;
 
-    if (handleEl) {
-      const h = st.handle || acct.handle || "SpicyFullWren";
-      handleEl.textContent = h.startsWith("@") ? h : "@" + h;
-    }
-
-    const eq = Number.isFinite(Number(st.balance)) ? global.Screens.formatUsd(st.balance) : "—";
-    const cashVal = acct.cash != null ? acct.cash : st.cash;
-    const cash = Number.isFinite(Number(cashVal)) ? global.Screens.formatUsd(cashVal) : "—";
-    const pct = Number(st.today_pct);
-    const pctStr = Number.isFinite(pct) ? ((pct > 0 ? "+" : "") + pct.toFixed(2) + "%") : "0.00%";
-    const pctCls = pct > 0 ? "is-up" : pct < 0 ? "is-down" : "";
-
-    const cards = [
-      { k: "EQUITY", v: eq, cls: "is-up" },
-      { k: "CASH", v: cash, cls: "" },
-      { k: "TODAY", v: pctStr, cls: pctCls },
-      { k: "OPEN POS", v: String(openPos), cls: openPos > 0 ? "is-up" : "" },
-      { k: "COINS LIVE", v: String(coins.length), cls: "is-cyan" },
-      { k: "OPS TONIGHT", v: String(rows.length), cls: "" },
-      { k: "AGENTS", v: running + "/" + (bots.length || 5), cls: running > 0 ? "is-up" : "" },
-    ];
-
-    el.innerHTML = cards.map((c) => `
-      <div class="w-card">
-        <span class="w-k">${c.k}</span>
-        <span class="w-v ${c.cls}">${esc(c.v)}</span>
-      </div>
-    `).join("");
-  }
-
-  function renderTargetAndCaption(evt) {
-    const st = (evt && evt.state) || {};
-    const coins = getCoins(evt);
-    const openPos = (st.open_positions && st.open_positions[0]) || null;
-    const top = openPos || coins[0] || null;
-
-    const titleEl = document.getElementById("targetTitle");
-    const subEl = document.getElementById("targetSub");
-    const capEl = document.getElementById("swarmCaption");
-    const radEl = document.getElementById("radarTarget");
-    const pillEl = document.getElementById("swarmCountPill");
-
-    const bots = (evt && evt.bots && evt.bots.bots) || st.bots || [];
-    if (pillEl) pillEl.textContent = "Swarm · " + (bots.length || 5) + " agents";
-
-    if (top) {
-      const sym = "$" + String(top.symbol || "MEME").replace(/^\$/, "");
-      if (titleEl) titleEl.textContent = sym;
-      if (subEl) {
-        const parts = [];
-        if (openPos) parts.push("OPEN");
-        if (top.price != null) parts.push(global.Screens.formatPrice(top.price));
-        if (top.liquidity_usd != null) parts.push("Liq " + fmtCompactUsd(top.liquidity_usd));
-        if (top.change_5m != null) parts.push("5m " + fmtPct(top.change_5m));
-        subEl.textContent = parts.length ? parts.join(" · ") : (st.mode || "LIVE");
+    if (ordEl) {
+      const list = orders.length ? orders.slice(0, 5) : rows.filter((r) => ["BUY", "SELL"].includes(classifyTag(r).label)).slice(0, 5);
+      if (!list.length) {
+        ordEl.innerHTML = '<div class="ck-empty">No filled orders yet tonight</div>';
+      } else {
+        ordEl.innerHTML = list.map((o) => {
+          const tag = classifyTag(o);
+          return `
+            <div class="ord-row">
+              <span class="fi-time">${esc(fmtTime(o.ts).slice(0, 5))}</span>
+              <span class="ts-pill ${tag.cls}">${esc(tag.label)}</span>
+              <span class="fi-title">${esc(o.symbol || o.title || "Order")}</span>
+              <span class="fi-val">${esc(o.value || (o.usd != null ? global.Screens.formatUsd(o.usd) : ""))}</span>
+            </div>
+          `;
+        }).join("");
       }
-      if (capEl) capEl.textContent = (openPos ? "Holding " : "Sniping ") + sym + " · " + coins.length + " coins live";
-      if (radEl) radEl.textContent = "Target " + sym;
-    } else {
-      if (titleEl) titleEl.textContent = "Equity";
-      if (subEl) subEl.textContent = st.mode || "LIVE";
-      if (capEl) capEl.textContent = "Scanning PumpPortal · waiting for setup";
-      if (radEl) radEl.textContent = "Scanning sector...";
+    }
+
+    if (riskEl) {
+      const cashVal = acct.cash != null ? acct.cash : st.cash;
+      const openN = Array.isArray(st.open_positions) ? st.open_positions.length : 0;
+      const hdrCash = document.getElementById("hdrCash");
+      if (hdrCash) hdrCash.textContent = cashVal != null ? global.Screens.formatUsd(cashVal) : "—";
+
+      let wins = 0, losses = 0;
+      rows.forEach((r) => {
+        const t = classifyTag(r).label;
+        const v = String(r.value || "");
+        if (t === "SELL" && v.startsWith("+")) wins++;
+        if ((t === "SELL" || t === "KILL") && v.startsWith("-")) losses++;
+      });
+      const hw = document.getElementById("hudWins");
+      const hl = document.getElementById("hudLosses");
+      if (hw) hw.textContent = wins + "W";
+      if (hl) hl.textContent = losses + "L";
+
+      riskEl.innerHTML = `
+        <div class="rg-grid">
+          <div class="rg-pill"><span>TICKET</span><strong>$4–$5</strong></div>
+          <div class="rg-pill is-risk"><span>STOP</span><strong>-25%</strong></div>
+          <div class="rg-pill is-ok"><span>TRAIL</span><strong>20% @ 2x</strong></div>
+          <div class="rg-pill is-risk"><span>NIGHT STOP</span><strong>-30%</strong></div>
+          <div class="rg-pill"><span>CASH</span><strong>${esc(cashVal != null ? global.Screens.formatUsd(cashVal) : "—")}</strong></div>
+          <div class="rg-pill"><span>OPEN</span><strong>${openN}</strong></div>
+        </div>
+      `;
     }
   }
+
+  let fieldInst = null;
+  let lastSig = "";
 
   function render(evt) {
-    ensureCanvases();
-    const coins = getCoins(evt);
-    const rows = getActivityRows(evt);
-
-    renderMiniSpark(evt && evt.chart);
-    renderTimeSales(evt);
-    renderChange5m(evt);
-    renderAgentChecks(evt);
-    renderSpectrum(evt);
-    renderWinRate(evt);
-    renderWalletBar(evt);
-    renderTargetAndCaption(evt);
-
-    if (radarInst) radarInst.setCoins(coins);
-
-    // Pulse the central Swarm Core whenever new data ticks arrive
-    const sig = String((evt && evt.state && evt.state.ts) || "") + "|" + rows.length + "|" + (coins[0] ? coins[0].mint : "");
-    if (sig !== lastTickSig) {
-      lastTickSig = sig;
-      const topTag = rows[0] ? classifyTag(rows[0]).label : "SCAN";
-      if (coreInst) coreInst.pulse(topTag === "KILL" ? "kill" : "pass");
+    if (!fieldInst) {
+      const c = document.getElementById("neuralCanvas");
+      if (c) fieldInst = new NeuralField(c);
     }
 
-    requestAnimationFrame(() => updateSnipeArcs(rows.length > 0 || coins.length > 0));
+    const st = (evt && evt.state) || {};
+    const coins = getCoins(evt);
+    const mode = String(st.mode || "LIVE").toUpperCase();
+    const coreReadout = document.getElementById("coreReadout");
+    if (coreReadout) {
+      coreReadout.textContent = "COORDINATING SWARM · " + coins.length + " COINS WATCHED · " + mode;
+    }
+
+    lastAgents = buildEightAgents(evt);
+    renderOrbitalNodes(lastAgents);
+    renderLeftRail(evt);
+    renderRightRail(evt);
+    renderBottomDeck(evt);
+
+    if (selectedAgentId) renderDrawer(selectedAgentId);
+
+    const sig = String(st.ts || "") + "|" + coins.length + "|" + getActivityRows(evt).length;
+    if (sig !== lastSig) {
+      lastSig = sig;
+      if (fieldInst) fieldInst.pulse();
+    }
+
+    requestAnimationFrame(() => drawSpiderConduits(lastAgents));
   }
 
-  window.addEventListener("resize", () => requestAnimationFrame(() => updateSnipeArcs(true)));
-
-  // Delegate clicks inside cockpit rows to open coin/audit views via app hash routes
+  // Click delegation for agent nodes, drawer close, and coin links
   document.addEventListener("click", (e) => {
-    const btn = e.target.closest("#swarmCockpit [data-mint]");
-    if (!btn) return;
-    const mint = btn.getAttribute("data-mint");
-    const dest = btn.getAttribute("data-dest") || "coin";
-    if (mint) location.hash = "#" + dest + "/" + encodeURIComponent(mint);
+    const node = e.target.closest(".agent-node[data-agent]");
+    if (node) {
+      renderDrawer(node.getAttribute("data-agent"));
+      return;
+    }
+    if (e.target.closest("#agentDrawerClose") || e.target.id === "agentDrawer") {
+      renderDrawer(null);
+      return;
+    }
+    const coinBtn = e.target.closest("#view-home [data-mint]");
+    if (coinBtn) {
+      const mint = coinBtn.getAttribute("data-mint");
+      const dest = coinBtn.getAttribute("data-dest") || "coin";
+      if (mint) location.hash = "#" + dest + "/" + encodeURIComponent(mint);
+    }
   });
 
-  global.SwarmCockpit = { render, updateSnipeArcs };
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && selectedAgentId) renderDrawer(null);
+  });
+
+  window.addEventListener("resize", () => requestAnimationFrame(() => drawSpiderConduits(lastAgents)));
+
+  global.SwarmCockpit = { render };
 })(window);
