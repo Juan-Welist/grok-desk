@@ -1,15 +1,15 @@
-/* Swarm Core shell worker v7. Network-first for shell; never cache R2 data. */
-const CACHE = "grok-desk-shell-v7";
+/* Swarm Core shell worker v8. Network-first for shell; never cache R2 data. */
+const CACHE = "grok-desk-shell-v8";
 const SHELL = [
   "./",
   "./index.html",
-  "./css/app.css?v=7",
-  "./js/data.js?v=7",
-  "./js/odometer.js?v=7",
-  "./js/chart.js?v=7",
-  "./js/screens.js?v=7",
-  "./js/swarm.js?v=7",
-  "./js/app.js?v=7",
+  "./css/app.css?v=8",
+  "./js/data.js?v=8",
+  "./js/odometer.js?v=8",
+  "./js/chart.js?v=8",
+  "./js/screens.js?v=8",
+  "./js/swarm.js?v=8",
+  "./js/app.js?v=8",
   "./manifest.json",
   "./apple-touch-icon.png",
   "./icons/icon-192.png",

@@ -1871,3 +1871,300 @@ body.is-searching .hdr-metrics, body.is-searching .hud-beacon { display: none; }
 
 /* Ensure HTML hidden attribute always wins over display:flex/inline-flex */
 [hidden], .paper-badge[hidden] { display: none !important; }
+
+
+/* ==========================================================================
+   SWARM CORE V8 — PREMIUM UI REFINEMENT (10/10 OPERATIONAL READABILITY)
+   ========================================================================== */
+
+/* 1. Central Grok Core (+20% hero orb, richer holographic rings & active agent distinction) */
+.grok-sun-wrap {
+  width: 236px;
+  height: 236px;
+}
+.grok-orb.hero-orb {
+  width: 116px;
+  height: 116px;
+  gap: 17px;
+  box-shadow:
+    0 0 38px rgba(0, 255, 157, 0.65),
+    0 0 82px rgba(34, 211, 238, 0.30),
+    inset 0 -8px 18px rgba(4, 7, 13, 0.5);
+}
+.grok-orb.hero-orb i { width: 12px; height: 26px; }
+.holo-ring.r1 { width: 158px; height: 158px; border-width: 1.8px; }
+.holo-ring.r2 { width: 194px; height: 194px; border-width: 1.2px; }
+.holo-ring.r3 { width: 232px; height: 232px; border-color: rgba(168, 85, 247, 0.28); }
+
+.agent-node {
+  width: 168px;
+  padding: 9px 11px;
+  border-radius: 13px;
+}
+.agent-node.is-pulsing {
+  border-color: color-mix(in srgb, var(--node-accent) 72%, transparent);
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.78), 0 0 22px -6px var(--node-accent);
+}
+.agent-node.is-pulsing .an-dot {
+  animation: nodeDotPulse 1.8s ease-in-out infinite;
+}
+.agent-node.is-warn, .agent-node.is-down {
+  opacity: 0.76;
+}
+@keyframes nodeDotPulse {
+  0%, 100% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(1.35); opacity: 0.72; }
+}
+.an-top { font-size: 11px; }
+.an-metric { font-size: 10.5px; font-weight: 700; }
+.an-task { font-size: 10.5px; margin-top: 4px; color: rgba(196, 218, 242, 0.80); }
+
+/* 2. Premium Cards — crisper contrast, larger key numbers, balanced padding */
+.v7-card {
+  padding: 14px 15px;
+  border-color: rgba(56, 189, 248, 0.16);
+  box-shadow: 0 14px 32px -18px rgba(0, 0, 0, 0.92), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+}
+.v7-head {
+  margin-bottom: 11px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid rgba(56, 189, 248, 0.10);
+}
+.v7-head h3 {
+  font-size: 11.5px;
+  letter-spacing: 0.11em;
+  color: #e6f2ff;
+}
+.hdr-metrics .odometer { font-size: 24px !important; }
+.hm-v { font-size: 16px; }
+.today-pct { font-size: 14px; }
+
+/* Unified 8-state badges for Scanner, Opportunities, Feed, Orders & Drawer */
+.st-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2px 6px;
+  border-radius: 5px;
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  white-space: nowrap;
+}
+.st-badge.st-scan { background: rgba(34, 211, 238, 0.14); color: #38e8ff; border: 1px solid rgba(34, 211, 238, 0.28); }
+.st-badge.st-analysis { background: rgba(168, 85, 247, 0.16); color: #c98bff; border: 1px solid rgba(168, 85, 247, 0.30); }
+.st-badge.st-approved { background: rgba(0, 255, 157, 0.16); color: #00ff9d; border: 1px solid rgba(0, 255, 157, 0.36); }
+.st-badge.st-buy { background: rgba(0, 255, 157, 0.22); color: #5cffbe; border: 1px solid rgba(0, 255, 157, 0.50); box-shadow: 0 0 10px -2px rgba(0, 255, 157, 0.35); }
+.st-badge.st-sell { background: rgba(245, 158, 11, 0.18); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.38); }
+.st-badge.st-rejected { background: rgba(255, 77, 109, 0.14); color: #ff6b86; border: 1px solid rgba(255, 77, 109, 0.30); }
+.st-badge.st-stop { background: rgba(255, 77, 109, 0.24); color: #ff4d6d; border: 1px solid rgba(255, 77, 109, 0.52); }
+.st-badge.st-error { background: rgba(255, 94, 58, 0.24); color: #ff7a59; border: 1px solid rgba(255, 94, 58, 0.52); }
+
+/* 3. Token Scanner Cards */
+.scan-card {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: rgba(12, 20, 34, 0.66);
+  border: 1px solid rgba(56, 189, 248, 0.10);
+  text-align: left;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+.scan-card:hover {
+  background: rgba(0, 255, 157, 0.09);
+  border-color: rgba(0, 255, 157, 0.32);
+}
+.sc-top {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--font-mono);
+}
+.sc-sym { font-size: 13px; font-weight: 700; color: #ffffff; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sc-chg { font-size: 12.5px; font-weight: 700; }
+.sc-chg.is-up { color: var(--emerald); }
+.sc-chg.is-down { color: var(--red); }
+.sc-chg.is-muted { color: var(--tertiary); }
+.sc-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: rgba(196, 218, 242, 0.82);
+}
+.sc-meta b { color: var(--tertiary); font-weight: 600; margin-right: 2px; }
+
+/* 4. Top Opportunities */
+.opp-row {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 7px 9px;
+  border-radius: 9px;
+  background: rgba(12, 20, 34, 0.56);
+  border: 1px solid rgba(56, 189, 248, 0.09);
+  text-align: left;
+  transition: background 0.15s ease;
+}
+.opp-row.is-hot {
+  background: rgba(0, 255, 157, 0.07);
+  border-color: rgba(0, 255, 157, 0.28);
+}
+.opp-row.is-dim { opacity: 0.68; }
+.opp-row:hover { background: rgba(34, 211, 238, 0.10); }
+.opp-top {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font-mono);
+}
+.opp-rank { font-size: 11px; font-weight: 700; color: var(--cyan); }
+.opp-row.is-hot .opp-rank { color: var(--emerald); }
+.opp-sym { font-size: 12.5px; font-weight: 700; color: #fff; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.opp-score { font-size: 12.5px; font-weight: 700; color: #e2ecf8; }
+.opp-bar { height: 5px; border-radius: 999px; background: rgba(30, 41, 59, 0.85); overflow: hidden; }
+.opp-bar i { display: block; height: 100%; border-radius: 999px; transition: width 0.35s ease; }
+.opp-bar.bar-ok i { background: linear-gradient(90deg, var(--emerald), var(--cyan)); box-shadow: 0 0 8px rgba(0, 255, 157, 0.55); }
+.opp-bar.bar-mid i { background: linear-gradient(90deg, var(--purple), var(--cyan)); }
+.opp-bar.bar-bad i { background: linear-gradient(90deg, var(--red), #9f1239); }
+
+/* 5. Active Positions */
+.pos-card {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 10px 11px;
+  border-radius: 11px;
+  background: rgba(12, 20, 34, 0.78);
+  border: 1px solid rgba(0, 255, 157, 0.28);
+  border-left: 3px solid var(--emerald);
+  text-align: left;
+  font-family: var(--font-mono);
+}
+.pc-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.pc-sym { font-size: 14px; font-weight: 700; color: #fff; }
+.pc-pnl { font-size: 13px; font-weight: 700; }
+.pc-pnl.is-up { color: var(--emerald); }
+.pc-pnl.is-down { color: var(--red); }
+.pc-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.pc-grid div { display: flex; flex-direction: column; gap: 2px; }
+.pc-grid span { font-size: 9px; color: var(--tertiary); }
+.pc-grid strong { font-size: 11.5px; color: #e6f2ff; }
+.pc-guards { display: flex; justify-content: space-between; font-size: 10px; padding-top: 5px; border-top: 1px solid rgba(56, 189, 248, 0.10); }
+.pc-sl { color: var(--red); font-weight: 600; }
+.pc-tp { color: var(--emerald); font-weight: 600; }
+
+/* 6. Live Trading Feed Cards */
+.feed-card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 7px 9px;
+  border-radius: 9px;
+  background: rgba(12, 20, 34, 0.60);
+  border: 1px solid rgba(56, 189, 248, 0.10);
+  text-align: left;
+  font-family: var(--font-mono);
+}
+.feed-card:hover { background: rgba(34, 211, 238, 0.09); }
+.fc-top { display: flex; align-items: center; gap: 6px; }
+.fc-time { font-size: 10px; color: var(--tertiary); }
+.fc-agent { font-size: 9.5px; font-weight: 700; color: var(--cyan); letter-spacing: 0.06em; margin-right: auto; }
+.fc-bot { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.fc-title { font-size: 11.5px; font-weight: 600; color: #e6f2ff; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fc-val { font-size: 11.5px; font-weight: 700; color: var(--secondary); white-space: nowrap; }
+
+/* 7. Prominent Equity Curve + Summary Header + Interactive Tooltip */
+.chart-summary {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  margin-bottom: 8px;
+}
+.cs-cell {
+  background: rgba(12, 20, 34, 0.72);
+  border: 1px solid rgba(56, 189, 248, 0.12);
+  border-radius: 8px;
+  padding: 6px 7px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-family: var(--font-mono);
+}
+.cs-cell span { font-size: 8.5px; color: var(--tertiary); letter-spacing: 0.06em; }
+.cs-cell strong { font-size: 12px; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cs-cell strong.is-up { color: var(--emerald); }
+.cs-cell strong.is-down { color: var(--red); }
+
+.v7-chart-card .chart-wrap {
+  position: relative;
+  min-height: 192px;
+  cursor: crosshair;
+}
+.chart-tooltip {
+  position: absolute;
+  z-index: 12;
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px 9px;
+  border-radius: 8px;
+  background: rgba(4, 9, 18, 0.94);
+  border: 1px solid rgba(34, 211, 238, 0.48);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.75);
+  font-family: var(--font-mono);
+  white-space: nowrap;
+}
+.ct-val { font-size: 12.5px; font-weight: 700; color: var(--emerald); }
+.ct-ts { font-size: 9.5px; color: var(--secondary); }
+
+/* 8. Bottom 3-Column Deck Alignment */
+.v7-deck { align-items: stretch; }
+.v7-deck > .v7-card { display: flex; flex-direction: column; max-height: 360px; }
+.v7-deck .ord-list,
+.v7-deck .act-list { overflow-y: auto; flex: 1 1 auto; }
+.ord-card {
+  display: grid;
+  grid-template-columns: 38px auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 9px;
+  border-radius: 9px;
+  background: rgba(12, 20, 34, 0.65);
+  border: 1px solid rgba(56, 189, 248, 0.10);
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+}
+.ord-sym { color: #fff; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ord-val { color: var(--emerald); font-weight: 700; }
+
+/* 9. Desktop (1280px & 1440px) + Mobile Zero-Overflow Polish */
+html, body { overflow-x: hidden; }
+
+@media (min-width: 1100px) {
+  .v7-layout {
+    grid-template-columns: minmax(280px, 25fr) minmax(560px, 50fr) minmax(280px, 25fr);
+    gap: 15px;
+  }
+  .neural-arena { min-height: 640px; }
+}
+
+@media (max-width: 859px) {
+  .grok-sun-wrap { width: 176px; height: 176px; }
+  .grok-orb.hero-orb { width: 92px; height: 92px; }
+  .holo-ring.r1 { width: 124px; height: 124px; }
+  .holo-ring.r2 { width: 150px; height: 150px; }
+  .holo-ring.r3 { width: 174px; height: 174px; }
+  .chart-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .v7-deck > .v7-card { max-height: none; }
+}
+
+/* Preserve v7.1 fix: hidden attribute always wins */
+[hidden], .paper-badge[hidden], .chart-tooltip[hidden] { display: none !important; }

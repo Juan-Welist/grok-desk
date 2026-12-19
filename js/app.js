@@ -96,7 +96,7 @@
     if (!btn) return;
     range = btn.dataset.range;
     rangesEl.querySelectorAll("button").forEach((b) => b.classList.toggle("is-on", b === btn));
-    renderChart(latest);
+    renderChart(latest); if (window.SwarmCockpit && window.SwarmCockpit.renderChartSummary) window.SwarmCockpit.renderChartSummary(latest, range);
   });
 
   function formatTime(d) {
@@ -564,7 +564,7 @@
     renderLive(state, evt.screenUrl);
     renderHomeExtras(evt);
     renderHud(evt);
-    if (window.SwarmCockpit) window.SwarmCockpit.render(evt);
+    if (window.SwarmCockpit) window.SwarmCockpit.render(evt, range);
     const marks = evt.activity && ((evt.activity.tonight || evt.activity.rows || []).length);
     bellDot.classList.toggle("is-on", !!marks);
     renderCurrent();
@@ -581,7 +581,7 @@
 
   if ("serviceWorker" in navigator) {
     window.addEventListener("load", () => {
-      navigator.serviceWorker.register("sw.js?v=7").catch(() => { /* optional */ });
+      navigator.serviceWorker.register("sw.js?v=8").catch(() => { /* optional */ });
     });
   }
 

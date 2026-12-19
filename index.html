@@ -8,14 +8,14 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Swarm Core">
-  <title>Grok Bot // Swarm Core v7</title>
+  <title>Grok Bot // Swarm Core v8</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
   <link rel="manifest" href="manifest.json">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
   <link rel="icon" href="apple-touch-icon.png" type="image/png">
-  <link rel="stylesheet" href="css/app.css?v=7.1">
+  <link rel="stylesheet" href="css/app.css?v=8.1">
 </head>
 <body class="is-loading" data-tab="home">
   <div class="bg-aurora" aria-hidden="true"></div>
@@ -30,7 +30,7 @@
         </button>
         <div class="brand" id="brand">
           <span class="brand-main">Grok Bot</span>
-          <span class="brand-sub">// Swarm Core v7</span>
+          <span class="brand-sub">// Swarm Core v8</span>
           <span class="brand-chevron">›</span>
         </div>
         <div class="hud-beacon is-live" id="hudModeBeacon">
@@ -178,8 +178,9 @@
                   <button type="button" data-range="ALL">ALL</button>
                 </div>
               </header>
+              <div class="chart-summary" id="chartSummary"></div>
               <div class="chart-wrap" id="chartWrap">
-                <canvas id="chart" width="320" height="148"></canvas>
+                <canvas id="chart" width="320" height="196"></canvas>
                 <div class="chart-marks" id="chartMarks"></div>
                 <div class="chart-empty" id="chartEmpty">Waiting for first trade</div>
                 <div class="chart-error" id="chartError">Chart unavailable</div>
@@ -347,11 +348,4 @@
 
   <div class="toast" id="toast" role="status"></div>
 
-  <script src="js/data.js?v=7"></script>
-  <script src="js/odometer.js?v=7"></script>
-  <script src="js/chart.js?v=7"></script>
-  <script src="js/screens.js?v=7"></script>
-  <script src="js/swarm.js?v=7"></script>
-  <script src="js/app.js?v=7"></script>
-</body>
-</html>
+  <script src="js/data.js?v=8"></script>
