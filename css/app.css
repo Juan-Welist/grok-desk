@@ -1868,3 +1868,6 @@ body.is-searching .hdr-metrics, body.is-searching .hud-beacon { display: none; }
 @media (prefers-reduced-motion: reduce) {
   .grok-orb.hero-orb, .holo-ring.r1, .holo-ring.r2 { animation: none !important; }
 }
+
+/* Ensure HTML hidden attribute always wins over display:flex/inline-flex */
+[hidden], .paper-badge[hidden] { display: none !important; }
