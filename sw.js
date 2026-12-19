@@ -1,14 +1,14 @@
-/* Minimal shell worker. Never cache desk data (R2, /d/, state, chart, screen). */
-const CACHE = "grok-desk-shell-v4";
+/* Swarm Desk shell worker v5. Network-first for shell so updates appear immediately; never cache R2 data. */
+const CACHE = "grok-desk-shell-v5";
 const SHELL = [
   "./",
   "./index.html",
-  "./css/app.css",
-  "./js/data.js",
-  "./js/odometer.js",
-  "./js/chart.js",
-  "./js/screens.js",
-  "./js/app.js",
+  "./css/app.css?v=5",
+  "./js/data.js?v=5",
+  "./js/odometer.js?v=5",
+  "./js/chart.js?v=5",
+  "./js/screens.js?v=5",
+  "./js/app.js?v=5",
   "./manifest.json",
   "./apple-touch-icon.png",
   "./icons/icon-192.png",
@@ -30,8 +30,8 @@ self.addEventListener("install", (event) => {
     caches
       .open(CACHE)
       .then((cache) => cache.addAll(SHELL))
+      .catch(() => {})
       .then(() => self.skipWaiting())
-      .catch(() => self.skipWaiting())
   );
 });
 
@@ -51,10 +51,21 @@ self.addEventListener("fetch", (event) => {
     event.respondWith(fetch(event.request, { cache: "no-store" }));
     return;
   }
+  const reqUrl = new URL(event.request.url);
+  if (reqUrl.origin !== self.location.origin) {
+    event.respondWith(fetch(event.request).catch(() => caches.match(event.request)));
+    return;
+  }
+  // Network-first for shell HTML/CSS/JS so updates show up immediately on reload
   event.respondWith(
-    caches.match(event.request).then((hit) => {
-      if (hit) return hit;
-      return fetch(event.request);
-    })
+    fetch(event.request, { cache: "no-cache" })
+      .then((res) => {
+        if (res && res.ok) {
+          const copy = res.clone();
+          caches.open(CACHE).then((c) => c.put(event.request, copy)).catch(() => {});
+        }
+        return res;
+      })
+      .catch(() => caches.match(event.request))
   );
 });

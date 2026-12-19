@@ -1,5 +1,5 @@
 (function (global) {
-  const GREEN = "#00d35a";
+  const GREEN = "#00ffc6";
   const TONE_CLASS = {
     buy: "is-buy",
     profit: "is-profit",
@@ -187,7 +187,20 @@
         else ctx.lineTo(x, y);
       });
 
-      // Fill under the line (chart only — not a card gradient)
+      // Subtle cyber telemetry gridlines
+      ctx.save();
+      ctx.strokeStyle = "rgba(56, 189, 248, 0.08)";
+      ctx.lineWidth = 1;
+      for (let g = 1; g <= 3; g++) {
+        const gy = Math.round(plot.top + ((plot.bottom - plot.top) * g) / 4) + 0.5;
+        ctx.beginPath();
+        ctx.moveTo(plot.left, gy);
+        ctx.lineTo(plot.right, gy);
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      // Neon area fill under equity curve
       const last = pts[pts.length - 1];
       const first = pts[0];
       ctx.save();
@@ -195,12 +208,15 @@
       ctx.lineTo(xOf(first.t), plot.bottom);
       ctx.closePath();
       const grad = ctx.createLinearGradient(0, plot.top, 0, plot.bottom);
-      grad.addColorStop(0, "rgba(0, 211, 90, 0.28)");
-      grad.addColorStop(1, "rgba(0, 211, 90, 0)");
+      grad.addColorStop(0, "rgba(0, 255, 198, 0.30)");
+      grad.addColorStop(0.55, "rgba(34, 211, 238, 0.08)");
+      grad.addColorStop(1, "rgba(0, 255, 198, 0)");
       ctx.fillStyle = grad;
       ctx.fill();
       ctx.restore();
 
+      // Glowing neon stroke
+      ctx.save();
       ctx.beginPath();
       pts.forEach((p, i) => {
         const x = xOf(p.t);
@@ -209,16 +225,29 @@
         else ctx.lineTo(x, y);
       });
       ctx.strokeStyle = GREEN;
-      ctx.lineWidth = 2;
+      ctx.lineWidth = 2.4;
       ctx.lineJoin = "round";
       ctx.lineCap = "round";
+      ctx.shadowColor = "rgba(0, 255, 198, 0.65)";
+      ctx.shadowBlur = 12;
       ctx.stroke();
+      ctx.restore();
 
-      // End dot
+      // Glowing live endpoint beacon
+      const ex = xOf(last.t);
+      const ey = yOf(last.v);
+      ctx.save();
       ctx.beginPath();
-      ctx.arc(xOf(last.t), yOf(last.v), 3.2, 0, Math.PI * 2);
-      ctx.fillStyle = GREEN;
+      ctx.arc(ex, ey, 8, 0, Math.PI * 2);
+      ctx.fillStyle = "rgba(0, 255, 198, 0.20)";
       ctx.fill();
+      ctx.beginPath();
+      ctx.arc(ex, ey, 3.6, 0, Math.PI * 2);
+      ctx.fillStyle = "#ffffff";
+      ctx.shadowColor = "#00ffc6";
+      ctx.shadowBlur = 10;
+      ctx.fill();
+      ctx.restore();
 
       // Dashed start line last so it stays visible on a flat tape.
       if (Number.isFinite(this.start)) {

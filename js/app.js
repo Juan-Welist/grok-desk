@@ -563,6 +563,7 @@
     renderChart(evt);
     renderLive(state, evt.screenUrl);
     renderHomeExtras(evt);
+    renderHud(evt);
     const marks = evt.activity && ((evt.activity.tonight || evt.activity.rows || []).length);
     bellDot.classList.toggle("is-on", !!marks);
     renderCurrent();
@@ -579,11 +580,78 @@
 
   if ("serviceWorker" in navigator) {
     window.addEventListener("load", () => {
-      navigator.serviceWorker.register("sw.js").catch(() => { /* optional */ });
+      navigator.serviceWorker.register("sw.js?v=5").catch(() => { /* optional */ });
     });
   }
 
   parseHashRoute();
   DeskData.start();
-  ageTimer = setInterval(() => tickAge(latest.state), 1000);
+
+  function tickHudClock() {
+    const clk = document.getElementById("hudClock");
+    if (clk) {
+      try {
+        const fmt = new Intl.DateTimeFormat("en-GB", {
+          timeZone: "Europe/Rome",
+          hour: "2-digit",
+          minute: "2-digit",
+          second: "2-digit",
+          hour12: false,
+        }).format(new Date());
+        clk.textContent = fmt + " CET";
+      } catch (_) {
+        clk.textContent = new Date().toTimeString().slice(0, 8);
+      }
+    }
+    const syncEl = document.getElementById("kpiSync");
+    if (syncEl) {
+      if (latest && latest.fetchedAt) {
+        const sec = Math.max(0, Math.round((Date.now() - latest.fetchedAt.getTime()) / 1000));
+        syncEl.textContent = sec < 60 ? sec + "s ago" : Math.floor(sec / 60) + "m ago";
+        syncEl.classList.toggle("is-up", sec <= 25);
+        syncEl.classList.toggle("is-warn", sec > 25 && sec <= 90);
+        syncEl.classList.toggle("is-down", sec > 90);
+      } else {
+        syncEl.textContent = "syncing";
+      }
+    }
+  }
+
+  function renderHud(evt) {
+    const state = evt && evt.state;
+    const mode = String((state && state.mode) || "LIVE").toUpperCase();
+    const beacon = document.getElementById("hudModeBeacon");
+    const beaconText = document.getElementById("hudModeText");
+    if (beacon && beaconText) {
+      const isPaper = mode === "PAPER";
+      beacon.classList.toggle("is-paper", isPaper);
+      beacon.classList.toggle("is-live", !isPaper);
+      beaconText.textContent = isPaper ? "PAPER // SIM" : "LIVE // FOMO";
+    }
+    const cashEl = document.getElementById("kpiCash");
+    if (cashEl) {
+      const rawCash = (evt.account && evt.account.cash != null)
+        ? evt.account.cash
+        : (state && state.cash != null ? state.cash : null);
+      cashEl.textContent = rawCash != null ? Screens.formatUsd(rawCash) : "—";
+    }
+    const botsEl = document.getElementById("kpiBots");
+    if (botsEl) {
+      const list = (evt.bots && evt.bots.bots) || [];
+      const running = (evt.bots && evt.bots.running != null)
+        ? evt.bots.running
+        : (state && state.bots_running != null ? state.bots_running : list.filter((b) => b.alive).length);
+      botsEl.textContent = list.length ? (running + "/" + list.length + " ON") : (running + " ON");
+      botsEl.classList.toggle("is-up", running > 0);
+    }
+    const tonightEl = document.getElementById("kpiTonight");
+    if (tonightEl) {
+      const rows = (evt.activity && (evt.activity.tonight || evt.activity.rows)) || [];
+      tonightEl.textContent = rows.length + " ops";
+    }
+    tickHudClock();
+  }
+
+  tickHudClock();
+  ageTimer = setInterval(() => { tickAge(latest.state); tickHudClock(); }, 1000);
 })();

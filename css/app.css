@@ -1278,35 +1278,855 @@ a.set-row { display: block; text-decoration: none; color: inherit; }
 a.btn { text-decoration: none; }
 
 
-/* ===== Swarm Desk theme (2026-12-19) — override layer only; delete this block to revert ===== */
+/* ==========================================================================
+   GROK BOT // SWARM DESK — SURREAL COMMAND-CENTER THEME (v5)
+   ========================================================================== */
 :root {
-  --bg: #080b10;
-  --card: #0d1117;
-  --card-2: #151b24;
-  --separator: rgba(56, 189, 248, 0.12);
-  --green: #10f0a0;
-  --red: #ff4d6d;
-  --orange: #ffb020;
-  --yellow: #ffb020;
+  --bg: #03060c;
+  --bg-deep: #070d18;
+  --card: rgba(10, 17, 30, 0.82);
+  --card-2: rgba(17, 27, 46, 0.88);
+  --glass: rgba(8, 14, 26, 0.78);
+  --border-subtle: rgba(56, 189, 248, 0.14);
+  --border-glow: rgba(0, 255, 198, 0.30);
+  --separator: rgba(56, 189, 248, 0.13);
+  --text: #eef6ff;
+  --secondary: rgba(168, 197, 228, 0.68);
+  --tertiary: rgba(148, 180, 214, 0.38);
+  --green: #00ffc6;
+  --emerald: #00ffc6;
   --cyan: #22d3ee;
+  --red: #ff3b6b;
+  --orange: #ffb020;
+  --yellow: #ffd166;
+  --purple: #a855f7;
+  --blue: #38bdf8;
+  --radius: 16px;
+  --radius-live: 18px;
+  --font-display: "Space Grotesk", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-text: "Space Grotesk", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
 }
+
 html, body {
+  background-color: var(--bg);
+  color: var(--text);
+  font-family: var(--font-text);
+  min-height: 100dvh;
+}
+
+/* Ambient animated aurora + 1px cyber telemetry grid */
+.bg-aurora {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
   background:
-    radial-gradient(1200px 600px at 10% -10%, rgba(16,240,160,0.06), transparent 60%),
-    radial-gradient(900px 500px at 110% 0%, rgba(34,211,238,0.05), transparent 60%),
-    #080b10;
-  background-attachment: fixed;
+    radial-gradient(900px 520px at 14% -8%, rgba(0, 255, 198, 0.11), transparent 62%),
+    radial-gradient(760px 480px at 88% 4%, rgba(34, 211, 238, 0.09), transparent 60%),
+    radial-gradient(900px 600px at 50% 108%, rgba(139, 92, 246, 0.12), transparent 65%),
+    linear-gradient(180deg, #03060c 0%, #050a14 50%, #070d18 100%);
+  animation: auroraShift 18s ease-in-out infinite alternate;
 }
-.topbar, .tabbar { background: rgba(8,11,16,0.85); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
-.tabbar { border-top: 1px solid rgba(34,211,238,0.12); }
-.bot-card, .stat, .social-card, .acct-block, .live-frame, .chart-wrap, .sheet, .set-group, .layer-strip {
-  border: 1px solid rgba(56,189,248,0.10);
+
+@keyframes auroraShift {
+  0% { filter: hue-rotate(0deg) brightness(1); }
+  100% { filter: hue-rotate(10deg) brightness(1.06); }
 }
-.hero, .stat, .bot-card { box-shadow: 0 0 0 1px rgba(16,240,160,0.04), 0 0 24px -12px rgba(16,240,160,0.35); }
-.hero, .balance-row, .stat, .act-val, .coin-px, .coin-chg, .today-pct, .live-age, .odometer, .pos-line, .mult-pill {
+
+.bg-grid {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background-image:
+    linear-gradient(to right, rgba(0, 255, 198, 0.032) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(0, 255, 198, 0.032) 1px, transparent 1px);
+  background-size: 40px 40px;
+  mask-image: radial-gradient(ellipse 85% 75% at 50% 25%, #000 35%, transparent 100%);
+  -webkit-mask-image: radial-gradient(ellipse 85% 75% at 50% 25%, #000 35%, transparent 100%);
+}
+
+#app {
+  position: relative;
+  z-index: 1;
+  max-width: 1380px;
+  margin: 0 auto;
+  padding-bottom: calc(var(--tab-h) + var(--safe-bot) + 40px);
+}
+
+/* ---------- HUD Command Topbar ---------- */
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  background: rgba(5, 10, 20, 0.78);
+  backdrop-filter: blur(18px) saturate(150%);
+  -webkit-backdrop-filter: blur(18px) saturate(150%);
+  border-bottom: 1px solid rgba(56, 189, 248, 0.14);
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.45);
+  padding: calc(var(--safe-top) + 10px) var(--gutter) 10px;
+  gap: 12px;
+}
+
+.avatar-disc {
+  width: 34px;
+  height: 34px;
+  background: linear-gradient(135deg, rgba(0, 255, 198, 0.22), rgba(34, 211, 238, 0.16));
+  border: 1px solid rgba(0, 255, 198, 0.45);
+  color: var(--emerald);
   font-family: var(--font-mono);
-  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  box-shadow: 0 0 14px rgba(0, 255, 198, 0.28);
 }
-.live-dot, .status-dot { box-shadow: 0 0 8px currentColor, 0 0 2px currentColor; }
-.brand { letter-spacing: 0.01em; }
-.paper-badge, .pill { border: 1px solid rgba(255,176,32,0.25); }
+
+.brand {
+  font-family: var(--font-mono);
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.brand-main {
+  color: #ffffff;
+  text-shadow: 0 0 12px rgba(0, 255, 198, 0.35);
+}
+
+.brand-sub {
+  color: var(--cyan);
+  font-weight: 500;
+  font-size: 12px;
+  letter-spacing: 0.12em;
+  opacity: 0.9;
+}
+
+.hud-telemetry {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-left: auto;
+}
+
+.hud-beacon {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  border: 1px solid rgba(0, 255, 198, 0.38);
+  background: rgba(0, 255, 198, 0.09);
+  color: var(--emerald);
+  box-shadow: 0 0 18px rgba(0, 255, 198, 0.16), inset 0 0 10px rgba(0, 255, 198, 0.08);
+  white-space: nowrap;
+}
+
+.hud-beacon.is-paper {
+  border-color: rgba(255, 176, 32, 0.45);
+  background: rgba(255, 176, 32, 0.12);
+  color: var(--orange);
+  box-shadow: 0 0 18px rgba(255, 176, 32, 0.18);
+}
+
+.hud-ring {
+  position: relative;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: currentColor;
+  box-shadow: 0 0 10px currentColor;
+}
+
+.hud-ring::after {
+  content: "";
+  position: absolute;
+  inset: -4px;
+  border-radius: 50%;
+  border: 1.5px solid currentColor;
+  opacity: 0.65;
+  animation: beaconPing 1.8s cubic-bezier(0, 0, 0.2, 1) infinite;
+}
+
+@keyframes beaconPing {
+  0% { transform: scale(0.75); opacity: 0.85; }
+  80%, 100% { transform: scale(1.9); opacity: 0; }
+}
+
+.hud-clock {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  color: var(--secondary);
+  padding: 5px 10px;
+  border-radius: 8px;
+  background: rgba(15, 23, 42, 0.7);
+  border: 1px solid rgba(56, 189, 248, 0.14);
+  white-space: nowrap;
+}
+
+.icon-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: rgba(15, 23, 42, 0.65);
+  border: 1px solid rgba(56, 189, 248, 0.16);
+  color: var(--text);
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.15s ease;
+}
+
+.icon-btn:hover {
+  border-color: rgba(0, 255, 198, 0.45);
+  box-shadow: 0 0 14px rgba(0, 255, 198, 0.2);
+}
+
+.search-field {
+  background: rgba(10, 17, 30, 0.9);
+  border: 1px solid rgba(34, 211, 238, 0.35);
+  border-radius: 10px;
+  font-family: var(--font-mono);
+  font-size: 13px;
+}
+
+body.is-searching .hud-telemetry { display: none; }
+
+/* ---------- Glassmorphic Command Panels + Corner HUD Ticks ---------- */
+.panel {
+  position: relative;
+  background: linear-gradient(165deg, rgba(13, 22, 38, 0.86) 0%, rgba(7, 13, 24, 0.88) 100%);
+  border: 1px solid rgba(56, 189, 248, 0.16);
+  border-radius: 18px;
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  box-shadow:
+    0 18px 42px -18px rgba(0, 0, 0, 0.85),
+    0 0 0 1px rgba(0, 255, 198, 0.05) inset,
+    0 0 36px -16px rgba(0, 255, 198, 0.18);
+  overflow: hidden;
+}
+
+.panel::before,
+.panel::after {
+  content: "";
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.panel::before {
+  top: 0;
+  left: 0;
+  border-top: 2px solid rgba(0, 255, 198, 0.65);
+  border-left: 2px solid rgba(0, 255, 198, 0.65);
+  border-top-left-radius: 16px;
+}
+
+.panel::after {
+  bottom: 0;
+  right: 0;
+  border-bottom: 2px solid rgba(34, 211, 238, 0.55);
+  border-right: 2px solid rgba(34, 211, 238, 0.55);
+  border-bottom-right-radius: 16px;
+}
+
+/* ---------- Command Center Layout Grid ---------- */
+.home-loaded {
+  padding: 16px var(--gutter) 0;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.command-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 18px;
+  align-items: stretch;
+}
+
+.panel-hero-chart {
+  padding: 20px 20px 16px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.panel-live {
+  padding: 18px;
+  margin: 0 !important;
+  display: flex;
+  flex-direction: column;
+}
+
+.panel-swarm,
+.panel-terminal {
+  margin: 0 !important;
+  padding: 18px 20px 20px !important;
+}
+
+/* ---------- Hero Telemetry & KPI Ribbon ---------- */
+.hero {
+  padding: 0 0 12px !important;
+  box-shadow: none !important;
+}
+
+.hero-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  color: var(--cyan);
+  margin-bottom: 8px;
+  opacity: 0.9;
+}
+
+.eyebrow-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--emerald);
+  box-shadow: 0 0 8px var(--emerald);
+}
+
+.balance-row {
+  gap: 12px;
+}
+
+.odometer {
+  font-family: var(--font-mono) !important;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  color: #ffffff;
+  text-shadow: 0 0 28px rgba(0, 255, 198, 0.25);
+}
+
+.paper-badge {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  background: rgba(255, 176, 32, 0.14);
+  color: var(--orange);
+  border: 1px solid rgba(255, 176, 32, 0.45);
+  box-shadow: 0 0 12px rgba(255, 176, 32, 0.18);
+  padding: 3px 9px;
+  border-radius: 999px;
+}
+
+.meta-row {
+  margin-top: 6px;
+  gap: 10px;
+}
+
+.today-pct {
+  font-family: var(--font-mono);
+  font-weight: 600;
+  font-size: 15px;
+}
+
+.today-pct.is-up {
+  color: var(--emerald);
+  text-shadow: 0 0 14px rgba(0, 255, 198, 0.45);
+}
+
+.today-pct.is-down {
+  color: var(--red);
+  text-shadow: 0 0 14px rgba(255, 59, 107, 0.45);
+}
+
+.mult-pill {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  background: rgba(34, 211, 238, 0.12);
+  color: var(--cyan);
+  border: 1px solid rgba(34, 211, 238, 0.35);
+  padding: 2px 9px;
+  border-radius: 999px;
+}
+
+.kpi-ribbon {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.kpi-cell {
+  background: rgba(6, 12, 24, 0.72);
+  border: 1px solid rgba(56, 189, 248, 0.14);
+  border-radius: 12px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.kpi-label {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  color: var(--tertiary);
+}
+
+.kpi-val {
+  font-family: var(--font-mono);
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.kpi-val.is-up { color: var(--emerald); text-shadow: 0 0 10px rgba(0, 255, 198, 0.35); }
+.kpi-val.is-warn { color: var(--orange); }
+.kpi-val.is-down { color: var(--red); }
+
+/* ---------- Chart & Range Pills ---------- */
+.chart-wrap {
+  background: rgba(4, 9, 18, 0.65);
+  border: 1px solid rgba(56, 189, 248, 0.12);
+  border-radius: 14px;
+  margin: 8px 0 12px !important;
+  padding: 4px 0;
+}
+
+.ranges {
+  padding: 0 !important;
+  gap: 6px;
+}
+
+.ranges button {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  color: var(--secondary);
+  transition: all 0.18s ease;
+}
+
+.ranges button:hover {
+  color: var(--text);
+  background: rgba(34, 211, 238, 0.08);
+}
+
+.ranges button.is-on {
+  color: var(--emerald);
+  background: rgba(0, 255, 198, 0.12);
+  border-color: rgba(0, 255, 198, 0.38);
+  box-shadow: 0 0 14px rgba(0, 255, 198, 0.18);
+}
+
+/* ---------- Live Screen Panel ---------- */
+.live-label {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  color: var(--cyan);
+  margin: 0 0 12px !important;
+  padding: 0 !important;
+}
+
+.live-frame {
+  border-radius: 14px;
+  border: 1px solid rgba(34, 211, 238, 0.22);
+  background: #02050b;
+  box-shadow: 0 0 24px -10px rgba(34, 211, 238, 0.35), inset 0 0 24px rgba(0, 0, 0, 0.7);
+  flex: 1;
+  min-height: 220px;
+}
+
+.live-age, .live-lane {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  background: rgba(4, 10, 20, 0.82);
+  border: 1px solid rgba(56, 189, 248, 0.22);
+  backdrop-filter: blur(8px);
+}
+
+.live-dot.is-live {
+  background: var(--emerald);
+  box-shadow: 0 0 10px var(--emerald), 0 0 4px #fff;
+}
+
+.live-order {
+  margin-top: 12px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: rgba(6, 12, 24, 0.75);
+  border: 1px solid rgba(56, 189, 248, 0.12);
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+
+.chk.is-ok {
+  background: rgba(0, 255, 198, 0.16);
+  color: var(--emerald);
+  border: 1px solid rgba(0, 255, 198, 0.45);
+  box-shadow: 0 0 8px rgba(0, 255, 198, 0.25);
+}
+
+.chk.is-bad {
+  background: rgba(255, 59, 107, 0.16);
+  color: var(--red);
+  border: 1px solid rgba(255, 59, 107, 0.45);
+}
+
+/* ---------- Section Headers ---------- */
+.section-head {
+  padding: 0 0 14px !important;
+  margin: 0 !important;
+}
+
+.section-head h2 {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  color: var(--text);
+}
+
+.section-head .muted {
+  color: var(--emerald);
+  font-weight: 600;
+}
+
+.section-head .link {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--cyan);
+}
+
+/* ---------- Swarm Ops Matrix (Bot Cards) ---------- */
+.carousel {
+  padding: 2px 0 6px !important;
+  gap: 14px !important;
+}
+
+.bot-card {
+  position: relative;
+  background: linear-gradient(180deg, rgba(13, 22, 40, 0.92) 0%, rgba(7, 13, 25, 0.94) 100%) !important;
+  border: 1px solid rgba(56, 189, 248, 0.18) !important;
+  border-radius: 14px !important;
+  padding: 14px 15px !important;
+  box-shadow: 0 10px 26px -14px rgba(0, 0, 0, 0.9), inset 0 1px 0 rgba(255, 255, 255, 0.04) !important;
+  transition: transform 0.18s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.bot-card:hover {
+  transform: translateY(-2px);
+  border-color: rgba(0, 255, 198, 0.45) !important;
+  box-shadow: 0 14px 32px -12px rgba(0, 255, 198, 0.22), 0 0 0 1px rgba(0, 255, 198, 0.15) !important;
+}
+
+.bot-card .bot-name,
+.bot-full .bot-name {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.bot-card .bot-head {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--secondary);
+}
+
+.status-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: rgba(255, 176, 32, 0.55);
+  box-shadow: 0 0 8px rgba(255, 176, 32, 0.45);
+}
+
+.status-dot.is-on {
+  background: var(--emerald) !important;
+  box-shadow: 0 0 10px var(--emerald), 0 0 3px #fff !important;
+  animation: dotPulse 2s ease-in-out infinite;
+}
+
+@keyframes dotPulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.65; transform: scale(0.88); }
+}
+
+.feed-row {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  padding: 4px 7px;
+  border-radius: 6px;
+  background: rgba(4, 10, 20, 0.65);
+  border-left: 2px solid rgba(56, 189, 248, 0.25);
+}
+
+.feed-row.is-pass {
+  border-left-color: var(--emerald);
+  background: rgba(0, 255, 198, 0.07);
+}
+
+.feed-row.is-kill {
+  border-left-color: var(--red);
+  background: rgba(255, 59, 107, 0.07);
+}
+
+.layer-strip {
+  background: rgba(15, 23, 42, 0.85);
+  border: 1px solid rgba(56, 189, 248, 0.14);
+}
+
+.layer-strip.is-pass i {
+  background: var(--emerald);
+  box-shadow: 0 0 8px var(--emerald);
+}
+
+.layer-strip.is-fail i {
+  background: var(--red);
+  box-shadow: 0 0 8px var(--red);
+}
+
+.exec-bar {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 600;
+  border-radius: 8px;
+  background: rgba(6, 12, 24, 0.8);
+  border: 1px solid rgba(56, 189, 248, 0.16);
+}
+
+.exec-bar.is-go {
+  border-color: rgba(0, 255, 198, 0.5);
+  background: rgba(0, 255, 198, 0.12);
+  color: var(--emerald);
+  box-shadow: 0 0 14px rgba(0, 255, 198, 0.18);
+}
+
+.exec-bar.is-wait {
+  border-color: rgba(255, 176, 32, 0.45);
+  background: rgba(255, 176, 32, 0.12);
+  color: var(--orange);
+}
+
+.pill {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  background: rgba(15, 23, 42, 0.8);
+  border: 1px solid rgba(56, 189, 248, 0.22);
+}
+
+/* ---------- Live Terminal / Activity Feed ---------- */
+.act-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 0 !important;
+}
+
+.act-row {
+  background: rgba(6, 12, 24, 0.72) !important;
+  border: 1px solid rgba(56, 189, 248, 0.12) !important;
+  border-left: 3px solid rgba(34, 211, 238, 0.45) !important;
+  border-radius: 12px !important;
+  padding: 12px 14px !important;
+  transition: background 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
+}
+
+.act-row:hover {
+  background: rgba(12, 22, 42, 0.88) !important;
+  border-color: rgba(0, 255, 198, 0.35) !important;
+  transform: translateX(2px);
+}
+
+.act-title {
+  font-family: var(--font-mono);
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.act-sub {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  color: var(--secondary);
+}
+
+.act-val {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.act-val.is-up {
+  color: var(--emerald);
+  text-shadow: 0 0 12px rgba(0, 255, 198, 0.4);
+}
+
+.act-val.is-down {
+  color: var(--red);
+  text-shadow: 0 0 12px rgba(255, 59, 107, 0.4);
+}
+
+.act-val.is-skip {
+  color: var(--tertiary);
+}
+
+/* ---------- Secondary Views (Bots, Activity, Account, Coin, Audit) ---------- */
+.place-head {
+  font-family: var(--font-mono);
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  color: var(--cyan);
+  padding: 18px var(--gutter) 12px;
+}
+
+.bot-full, .acct-block, .stat, .social-card, .sheet, .set-group {
+  background: linear-gradient(165deg, rgba(13, 22, 38, 0.86), rgba(7, 13, 24, 0.9)) !important;
+  border: 1px solid rgba(56, 189, 248, 0.16) !important;
+  border-radius: 16px !important;
+  box-shadow: 0 12px 28px -16px rgba(0, 0, 0, 0.85);
+}
+
+.bots-stack, #view-activity .act-list, .acct, .audit-wrap, .coin-wrap {
+  padding-left: var(--gutter);
+  padding-right: var(--gutter);
+}
+
+.fomo-link {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--cyan);
+  border: 1px solid rgba(34, 211, 238, 0.3);
+  background: rgba(34, 211, 238, 0.08);
+  padding: 4px 10px;
+  border-radius: 999px;
+  text-decoration: none;
+}
+
+/* ---------- Glassmorphic Command Dock Tabbar ---------- */
+.tabbar {
+  background: rgba(5, 10, 20, 0.86) !important;
+  backdrop-filter: blur(20px) saturate(160%);
+  -webkit-backdrop-filter: blur(20px) saturate(160%);
+  border-top: 1px solid rgba(34, 211, 238, 0.18) !important;
+  box-shadow: 0 -10px 32px rgba(0, 0, 0, 0.6);
+}
+
+.tab {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.06em;
+  color: var(--secondary);
+  transition: color 0.18s ease, text-shadow 0.18s ease;
+}
+
+.tab.is-on {
+  color: var(--emerald) !important;
+  text-shadow: 0 0 12px rgba(0, 255, 198, 0.5);
+}
+
+.tab.is-on svg {
+  filter: drop-shadow(0 0 6px rgba(0, 255, 198, 0.6));
+}
+
+/* ---------- Responsive: Mobile Polish ---------- */
+@media (max-width: 640px) {
+  .brand-sub { display: none; }
+  .hud-clock { display: none; }
+  .kpi-ribbon { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .panel-hero-chart { padding: 16px 14px 14px; }
+  .panel-live, .panel-swarm, .panel-terminal { padding: 14px !important; }
+}
+
+/* ---------- Responsive: Wide Desktop Command Center (>= 960px) ---------- */
+@media (min-width: 960px) {
+  :root {
+    --gutter: 28px;
+  }
+
+  .topbar {
+    border-radius: 0 0 18px 18px;
+    border-left: 1px solid rgba(56, 189, 248, 0.12);
+    border-right: 1px solid rgba(56, 189, 248, 0.12);
+  }
+
+  .command-grid {
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    gap: 20px;
+  }
+
+  .odometer {
+    font-size: 52px !important;
+  }
+
+  .chart-wrap {
+    min-height: 250px;
+  }
+
+  /* Turn bot carousel into a true multi-column Swarm Ops Matrix on desktop */
+  .carousel {
+    display: grid !important;
+    grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)) !important;
+    overflow: visible !important;
+    scroll-snap-type: none !important;
+  }
+
+  .carousel .bot-card {
+    width: auto !important;
+    min-width: 0 !important;
+    flex: none !important;
+  }
+
+  .bots-stack {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px;
+  }
+
+  /* Floating glassmorphic command dock on desktop */
+  .tabbar {
+    left: 50% !important;
+    right: auto !important;
+    bottom: 16px !important;
+    transform: translateX(-50%);
+    width: min(460px, calc(100vw - 40px));
+    border-radius: 999px;
+    border: 1px solid rgba(34, 211, 238, 0.26) !important;
+    padding: 4px 12px !important;
+    height: 54px;
+    box-shadow: 0 14px 40px rgba(0, 0, 0, 0.75), 0 0 24px -8px rgba(0, 255, 198, 0.25);
+  }
+
+  #app {
+    padding-bottom: 100px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bg-aurora, .hud-ring::after, .status-dot.is-on { animation: none !important; }
+}

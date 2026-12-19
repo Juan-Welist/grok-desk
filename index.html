@@ -3,25 +3,42 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#000000">
+  <meta name="theme-color" content="#03060c">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="apple-mobile-web-app-title" content="Grok Bot">
-  <title>Grok Bot</title>
+  <meta name="apple-mobile-web-app-title" content="Swarm Desk">
+  <title>GROK BOT // SWARM DESK</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
   <link rel="manifest" href="manifest.json">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
   <link rel="icon" href="apple-touch-icon.png" type="image/png">
-  <link rel="stylesheet" href="css/app.css">
+  <link rel="stylesheet" href="css/app.css?v=5">
 </head>
 <body class="is-loading" data-tab="home">
+  <div class="bg-aurora" aria-hidden="true"></div>
+  <div class="bg-grid" aria-hidden="true"></div>
+
   <div id="app">
     <header class="topbar">
       <button class="avatar" id="avatarBtn" type="button" aria-label="Account">
         <span class="avatar-disc" id="avatarInitial">G</span>
       </button>
-      <div class="brand" id="brand">Grok Bot <span class="brand-chevron">›</span></div>
-      <input class="search-field" id="searchField" type="search" placeholder="Search" autocomplete="off" enterkeyhint="search">
+      <div class="brand" id="brand">
+        <span class="brand-main">GROK BOT</span>
+        <span class="brand-sub">// SWARM DESK</span>
+        <span class="brand-chevron">›</span>
+      </div>
+      <div class="hud-telemetry" aria-label="Desk telemetry">
+        <div class="hud-beacon is-live" id="hudModeBeacon">
+          <span class="hud-ring" aria-hidden="true"></span>
+          <span id="hudModeText">LIVE // FOMO</span>
+        </div>
+        <div class="hud-clock" id="hudClock">--:--:-- CET</div>
+      </div>
+      <input class="search-field" id="searchField" type="search" placeholder="Search token or mint..." autocomplete="off" enterkeyhint="search">
       <div class="top-actions">
         <button class="icon-btn" id="searchBtn" type="button" aria-label="Search">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -57,64 +74,90 @@
       <div class="home-empty-msg" id="emptyMsg">Waiting for the first trade</div>
 
       <div class="home-loaded">
-        <div class="hero">
-          <div class="balance-row">
-            <div class="odometer" id="balance" aria-live="polite"></div>
-            <span class="paper-badge" id="paperBadge" hidden>PAPER</span>
-          </div>
-          <div class="meta-row">
-            <div class="today-pct" id="todayPct"></div>
-            <div class="mult-pill" id="multPill" hidden></div>
-          </div>
-        </div>
-
-        <div class="chart-wrap" id="chartWrap">
-          <canvas id="chart" width="390" height="228"></canvas>
-          <div class="chart-marks" id="chartMarks"></div>
-          <div class="chart-empty" id="chartEmpty">Waiting for the first trade</div>
-          <div class="chart-error" id="chartError">Chart unavailable</div>
-        </div>
-
-        <div class="ranges" id="ranges" role="tablist" aria-label="Chart range">
-          <button type="button" data-range="LIVE" class="is-on">LIVE</button>
-          <button type="button" data-range="1H">1H</button>
-          <button type="button" data-range="4H">4H</button>
-          <button type="button" data-range="1D">1D</button>
-          <button type="button" data-range="1W">1W</button>
-          <button type="button" data-range="ALL">ALL</button>
-        </div>
-
-        <section class="live">
-          <h2 class="live-label">Live screen</h2>
-          <div class="live-frame is-empty" id="liveFrame">
-            <div class="live-bufs">
-              <img id="liveImgA" alt="Live desk screen">
-              <img id="liveImgB" alt="">
+        <div class="command-grid">
+          <div class="panel panel-hero-chart">
+            <div class="hero">
+              <div class="hero-eyebrow">
+                <span class="eyebrow-dot"></span>
+                <span>PORTFOLIO EQUITY // TELEMETRY</span>
+              </div>
+              <div class="balance-row">
+                <div class="odometer" id="balance" aria-live="polite"></div>
+                <span class="paper-badge" id="paperBadge" hidden>PAPER</span>
+              </div>
+              <div class="meta-row">
+                <div class="today-pct" id="todayPct"></div>
+                <div class="mult-pill" id="multPill" hidden></div>
+              </div>
+              <div class="kpi-ribbon">
+                <div class="kpi-cell">
+                  <span class="kpi-label">CASH</span>
+                  <span class="kpi-val" id="kpiCash">—</span>
+                </div>
+                <div class="kpi-cell">
+                  <span class="kpi-label">SWARM</span>
+                  <span class="kpi-val" id="kpiBots">—</span>
+                </div>
+                <div class="kpi-cell">
+                  <span class="kpi-label">TONIGHT</span>
+                  <span class="kpi-val" id="kpiTonight">—</span>
+                </div>
+                <div class="kpi-cell">
+                  <span class="kpi-label">SYNC</span>
+                  <span class="kpi-val" id="kpiSync">—</span>
+                </div>
+              </div>
             </div>
-            <div class="live-top">
-              <div class="live-age"><span class="live-dot" id="liveDot"></span><span id="liveAgeText">Last frame</span></div>
-              <div class="live-lane" id="liveLane">Idle</div>
-            </div>
-            <div class="live-paused">Paused · private</div>
-            <div class="live-empty">Waiting for a frame</div>
-          </div>
-          <div class="live-order" id="liveOrder">
-            <span id="liveOrderLabel"></span>
-            <span class="checks" id="liveChecks"></span>
-          </div>
-        </section>
 
-        <section class="section">
+            <div class="chart-wrap" id="chartWrap">
+              <canvas id="chart" width="390" height="228"></canvas>
+              <div class="chart-marks" id="chartMarks"></div>
+              <div class="chart-empty" id="chartEmpty">Waiting for the first trade</div>
+              <div class="chart-error" id="chartError">Chart unavailable</div>
+            </div>
+
+            <div class="ranges" id="ranges" role="tablist" aria-label="Chart range">
+              <button type="button" data-range="LIVE" class="is-on">LIVE</button>
+              <button type="button" data-range="1H">1H</button>
+              <button type="button" data-range="4H">4H</button>
+              <button type="button" data-range="1D">1D</button>
+              <button type="button" data-range="1W">1W</button>
+              <button type="button" data-range="ALL">ALL</button>
+            </div>
+          </div>
+
+          <section class="live panel panel-live">
+            <h2 class="live-label">LIVE FEED // DESK SCREEN</h2>
+            <div class="live-frame is-empty" id="liveFrame">
+              <div class="live-bufs">
+                <img id="liveImgA" alt="Live desk screen">
+                <img id="liveImgB" alt="">
+              </div>
+              <div class="live-top">
+                <div class="live-age"><span class="live-dot" id="liveDot"></span><span id="liveAgeText">Last frame</span></div>
+                <div class="live-lane" id="liveLane">Idle</div>
+              </div>
+              <div class="live-paused">Paused · private</div>
+              <div class="live-empty">Waiting for a frame</div>
+            </div>
+            <div class="live-order" id="liveOrder">
+              <span id="liveOrderLabel"></span>
+              <span class="checks" id="liveChecks"></span>
+            </div>
+          </section>
+        </div>
+
+        <section class="section panel panel-swarm">
           <div class="section-head">
-            <h2>Bots · <span class="muted" id="botsRunningLabel">0 running</span></h2>
+            <h2>SWARM OPS MATRIX · <span class="muted" id="botsRunningLabel">0 running</span></h2>
           </div>
           <div class="carousel" id="botCarousel"></div>
         </section>
 
-        <section class="section">
+        <section class="section panel panel-terminal">
           <div class="section-head">
-            <h2>Activity</h2>
-            <button class="link" type="button" id="activitySeeAll">See all</button>
+            <h2>LIVE TERMINAL // ACTIVITY</h2>
+            <button class="link" type="button" id="activitySeeAll">See all ›</button>
           </div>
           <div class="act-list" id="activityPreview"></div>
         </section>
@@ -122,7 +165,7 @@
     </section>
 
     <section class="view" id="view-bots" data-view="bots">
-      <div class="place-head">Bots</div>
+      <div class="place-head">SWARM // BOTS</div>
       <div class="home-loading bots-loading">
         <div class="place-stack">
           <div class="skel lg"></div>
@@ -134,7 +177,7 @@
     </section>
 
     <section class="view" id="view-activity" data-view="activity">
-      <div class="place-head">Activity</div>
+      <div class="place-head">TERMINAL // ACTIVITY</div>
       <div class="home-loading activity-loading">
         <div class="place-stack">
           <div class="skel"></div>
@@ -147,7 +190,7 @@
     </section>
 
     <section class="view" id="view-account" data-view="account">
-      <div class="place-head">Account</div>
+      <div class="place-head">DESK // ACCOUNT</div>
       <div class="home-loading account-loading">
         <div class="place-stack">
           <div class="skel lg"></div>
@@ -196,7 +239,7 @@
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <path d="M4 11.5 12 4l8 7.5V20a1 1 0 0 1-1 1h-5v-6H10v6H5a1 1 0 0 1-1-1v-8.5z"></path>
       </svg>
-      <span>Home</span>
+      <span>Desk</span>
     </button>
     <button class="tab" type="button" data-tab="bots">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -205,13 +248,13 @@
         <circle cx="9.5" cy="13.5" r="1" fill="currentColor" stroke="none"></circle>
         <circle cx="14.5" cy="13.5" r="1" fill="currentColor" stroke="none"></circle>
       </svg>
-      <span>Bots</span>
+      <span>Swarm</span>
     </button>
     <button class="tab" type="button" data-tab="activity">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <path d="M5 6h14M5 12h14M5 18h10"></path>
       </svg>
-      <span>Activity</span>
+      <span>Terminal</span>
     </button>
     <button class="tab" type="button" data-tab="account">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -245,10 +288,10 @@
 
   <div class="toast" id="toast" role="status"></div>
 
-  <script src="js/data.js"></script>
-  <script src="js/odometer.js"></script>
-  <script src="js/chart.js"></script>
-  <script src="js/screens.js"></script>
-  <script src="js/app.js"></script>
+  <script src="js/data.js?v=5"></script>
+  <script src="js/odometer.js?v=5"></script>
+  <script src="js/chart.js?v=5"></script>
+  <script src="js/screens.js?v=5"></script>
+  <script src="js/app.js?v=5"></script>
 </body>
 </html>
