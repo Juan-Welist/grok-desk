@@ -581,7 +581,7 @@
 
   if ("serviceWorker" in navigator) {
     window.addEventListener("load", () => {
-      navigator.serviceWorker.register("sw.js?v=8").catch(() => { /* optional */ });
+      navigator.serviceWorker.register("sw.js?v=8.1").catch(() => { /* optional */ });
     });
   }
 

@@ -107,6 +107,11 @@
     return "SCANNER";
   }
 
+  function fomoBadge(c, badge) {
+    if (!c || !c.mint) return `<span class="st-badge ${badge.cls}">${esc(badge.label)}</span>`;
+    return `<a class="st-badge st-link ${badge.cls}" href="https://fomo.family/tokens/solana/${encodeURIComponent(c.mint)}" target="_blank" rel="noopener noreferrer" title="Open on FOMO" onclick="event.stopPropagation()">${esc(badge.label)} ↗</a>`;
+  }
+
   function coinRiskBadge(c) {
     const st = String(c.status || c.verdict || "").toLowerCase();
     if (c.has_position || st === "open") return { label: "OPEN", cls: "st-buy" };
@@ -508,7 +513,7 @@
               <div class="sc-top">
                 <span class="sc-sym">$${esc(String(c.symbol || "?").slice(0, 10))}</span>
                 <span class="sc-chg ${chgCls}">${esc(chgStr)}</span>
-                <span class="st-badge ${badge.cls}">${esc(badge.label)}</span>
+                ${fomoBadge(c, badge)}
               </div>
               ${chips.length ? `<div class="sc-meta">${chips.join("")}</div>` : ""}
             </button>
@@ -549,7 +554,7 @@
                 <span class="opp-rank">#${idx + 1}</span>
                 <span class="opp-sym">$${esc(String(c.symbol || "?").slice(0, 9))}</span>
                 <span class="opp-score">${sc != null ? Math.round(sc) : "—"}</span>
-                <span class="st-badge ${badge.cls}">${esc(badge.label)}</span>
+                ${fomoBadge(c, badge)}
               </div>
               <div class="opp-bar ${barCls}"><i style="width:${barW.toFixed(0)}%"></i></div>
             </button>
