@@ -685,7 +685,7 @@
         <div class="rg-grid">
           <div class="rg-pill"><span>TICKET</span><strong>$4–$5</strong></div>
           <div class="rg-pill is-risk"><span>STOP LOSS</span><strong>-25%</strong></div>
-          <div class="rg-pill is-ok"><span>TRAIL</span><strong>20% @ 2x</strong></div>
+          <div class="rg-pill is-ok"><span>TRAIL</span><strong>20% · TP 2x/4x</strong></div>
           <div class="rg-pill is-risk"><span>NIGHT STOP</span><strong>-30%</strong></div>
           <div class="rg-pill"><span>CASH</span><strong>${esc(cashVal != null ? global.Screens.formatUsd(cashVal) : "—")}</strong></div>
           <div class="rg-pill"><span>OPEN</span><strong>${openN}</strong></div>

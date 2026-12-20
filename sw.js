@@ -1,5 +1,5 @@
 /* Swarm Core shell worker v8. Network-first for shell; never cache R2 data. */
-const CACHE = "grok-desk-shell-v8.1";
+const CACHE = "grok-desk-shell-v8.2";
 const SHELL = [
   "./",
   "./index.html",

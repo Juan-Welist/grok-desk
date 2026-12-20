@@ -2173,3 +2173,9 @@ html, body { overflow-x: hidden; }
 a.st-badge.st-link { text-decoration: none; cursor: pointer; transition: filter .15s ease, box-shadow .15s ease; }
 a.st-badge.st-link:hover { filter: brightness(1.3); box-shadow: 0 0 10px -2px currentColor; }
 [hidden], .paper-badge[hidden], .chart-tooltip[hidden] { display: none !important; }
+
+/* V8: Swarm Activity Log promoted to top tier (left rail under Token Scanner) */
+.v7-left .v7-activity-card { display: flex; flex-direction: column; max-height: 380px; }
+.v7-left .v7-activity-card .act-list { overflow-y: auto; flex: 1 1 auto; padding: 0; }
+.v7-deck .rank-list { overflow-y: auto; flex: 1 1 auto; }
+@media (max-width: 900px) { .v7-left .v7-activity-card { max-height: 420px; } }
