@@ -71,6 +71,14 @@
     return "";
   }
 
+  function actTime(ts) {
+    const d = new Date(ts);
+    if (Number.isNaN(d.getTime())) return String(ts).slice(11, 19);
+    try {
+      return new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Rome", hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false }).format(d);
+    } catch (_) { return d.toLocaleTimeString("en-GB", { hour12: false }); }
+  }
+
   function activityRow(row, { fomo = true } = {}) {
     const url = safeUrl(row.url);
     const dest = row.dest || (row.kind === "rejected" ? "audit" : "coin");
@@ -81,7 +89,7 @@
     return `<button type="button" class="act-row" data-dest="${esc(dest)}" data-mint="${esc(mint)}">
       <div class="act-title">${esc(row.title || "")}</div>
       <div class="act-sub">${esc(row.subtitle || "")}</div>
-      <div class="act-val ${actTone(row)}">${esc(row.value || "")}</div>
+      <div class="act-side"><div class="act-val ${actTone(row)}">${esc(row.value || "")}</div>${row.ts ? `<div class="act-time">${esc(actTime(row.ts))}</div>` : ""}</div>
       ${fomoLink}
     </button>`;
   }
