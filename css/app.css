@@ -2582,3 +2582,90 @@ body::-webkit-scrollbar-corner,
 
   .v7-left .v7-activity-card { max-height: 420px; }
 }
+
+/* ==========================================================================
+   SWARM CORE V8.5 — NODE LABEL CONTAINMENT + FEED ROW LINE HEIGHT
+   ========================================================================== */
+.agent-node {
+  width: 200px;
+  overflow: hidden;
+  box-sizing: border-box;
+}
+
+.an-top {
+  min-width: 0;
+  overflow: hidden;
+  gap: 5px;
+}
+
+.an-name,
+.an-metric,
+.an-task {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.an-name {
+  flex: 0 1 auto;
+}
+
+.an-metric {
+  flex: 1 1 auto;
+  margin-left: auto;
+  text-align: right;
+}
+
+.an-task {
+  display: block;
+  max-width: 100%;
+}
+
+/* Keep widened side nodes inside the center canvas */
+.agent-node.orb-1,
+.agent-node.orb-3 { left: 80%; }
+.agent-node.orb-2 { left: 83%; }
+.agent-node.orb-5,
+.agent-node.orb-7 { left: 20%; }
+.agent-node.orb-6 { left: 17%; }
+
+.feed-card {
+  flex: 0 0 auto;
+  min-height: 52px;
+  padding: 8px 10px 9px;
+  gap: 5px;
+  overflow: hidden;
+}
+
+.fc-top,
+.fc-bot {
+  min-height: 16px;
+  line-height: 1.35;
+}
+
+.fc-time,
+.fc-agent,
+.fc-title,
+.fc-val {
+  line-height: 1.35;
+}
+
+.fc-title,
+.fc-val {
+  padding-bottom: 1px;
+}
+
+@media (min-width: 1600px) {
+  .agent-node { width: 204px; }
+}
+
+@media (min-width: 1920px) {
+  .agent-node { width: 210px; }
+}
+
+@media (max-width: 859px) {
+  .agent-node {
+    width: 100%;
+  }
+}
