@@ -2205,3 +2205,380 @@ a.st-badge.st-link:hover { filter: brightness(1.3); box-shadow: 0 0 10px -2px cu
   .hdr-metrics .odometer { font-size: 19px !important; }
   .hdr-metrics .clock-pill { font-size: 10px; padding: 2px 7px; }
 }
+
+/* ==========================================================================
+   SWARM CORE V8.4 — FULL-BLEED DESKTOP, SWARM PANEL FRAMES, DARK SCROLLBARS
+   ========================================================================== */
+:root {
+  --desk-pad: 14px;
+  --scroll-thumb: rgba(34, 211, 238, 0.38);
+  --scroll-thumb-hover: rgba(0, 255, 157, 0.50);
+  --scroll-track: rgba(7, 12, 22, 0.72);
+}
+
+#app {
+  max-width: none;
+  width: 100%;
+  margin: 0;
+}
+
+.topbar.core-header {
+  padding-left: var(--desk-pad);
+  padding-right: var(--desk-pad);
+}
+
+.home-loaded {
+  padding: 12px var(--desk-pad) 0;
+}
+
+.status-row,
+.search-results {
+  padding-left: var(--desk-pad);
+  padding-right: var(--desk-pad);
+}
+
+/* Dark slim scrollbars for the whole desk, including rail lists */
+html,
+body,
+.act-list,
+.rail-list,
+.feed-list,
+.pos-list,
+.rank-list,
+.ord-list,
+.agent-drawer,
+.v7-deck .act-list {
+  scrollbar-width: thin;
+  scrollbar-color: var(--scroll-thumb) var(--scroll-track);
+}
+
+html::-webkit-scrollbar,
+body::-webkit-scrollbar,
+.act-list::-webkit-scrollbar,
+.rail-list::-webkit-scrollbar,
+.feed-list::-webkit-scrollbar,
+.pos-list::-webkit-scrollbar,
+.rank-list::-webkit-scrollbar,
+.ord-list::-webkit-scrollbar,
+.agent-drawer::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+html::-webkit-scrollbar-track,
+body::-webkit-scrollbar-track,
+.act-list::-webkit-scrollbar-track,
+.rail-list::-webkit-scrollbar-track,
+.feed-list::-webkit-scrollbar-track,
+.pos-list::-webkit-scrollbar-track,
+.rank-list::-webkit-scrollbar-track,
+.ord-list::-webkit-scrollbar-track,
+.agent-drawer::-webkit-scrollbar-track {
+  background: var(--scroll-track);
+  border-radius: 999px;
+}
+
+html::-webkit-scrollbar-thumb,
+body::-webkit-scrollbar-thumb,
+.act-list::-webkit-scrollbar-thumb,
+.rail-list::-webkit-scrollbar-thumb,
+.feed-list::-webkit-scrollbar-thumb,
+.pos-list::-webkit-scrollbar-thumb,
+.rank-list::-webkit-scrollbar-thumb,
+.ord-list::-webkit-scrollbar-thumb,
+.agent-drawer::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, rgba(34, 211, 238, 0.46), rgba(0, 255, 157, 0.30));
+  border-radius: 999px;
+  border: 1px solid rgba(4, 7, 13, 0.55);
+}
+
+html::-webkit-scrollbar-thumb:hover,
+body::-webkit-scrollbar-thumb:hover,
+.act-list::-webkit-scrollbar-thumb:hover,
+.rail-list::-webkit-scrollbar-thumb:hover,
+.feed-list::-webkit-scrollbar-thumb:hover,
+.pos-list::-webkit-scrollbar-thumb:hover,
+.rank-list::-webkit-scrollbar-thumb:hover,
+.ord-list::-webkit-scrollbar-thumb:hover,
+.agent-drawer::-webkit-scrollbar-thumb:hover {
+  background: var(--scroll-thumb-hover);
+}
+
+html::-webkit-scrollbar-corner,
+body::-webkit-scrollbar-corner,
+.act-list::-webkit-scrollbar-corner,
+.rail-list::-webkit-scrollbar-corner,
+.feed-list::-webkit-scrollbar-corner,
+.pos-list::-webkit-scrollbar-corner,
+.rank-list::-webkit-scrollbar-corner,
+.ord-list::-webkit-scrollbar-corner,
+.agent-drawer::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+/* Swarm-style panel frames: layered hairline, inner highlight, hover lift */
+.v7-card {
+  position: relative;
+  isolation: isolate;
+  border-radius: 16px;
+  border: 1px solid rgba(34, 211, 238, 0.22);
+  background:
+    linear-gradient(180deg, rgba(12, 20, 34, 0.94) 0%, rgba(6, 11, 20, 0.96) 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(186, 230, 253, 0.12),
+    inset 0 0 0 1px rgba(0, 255, 157, 0.04),
+    0 16px 36px -20px rgba(0, 0, 0, 0.95),
+    0 0 22px -16px rgba(34, 211, 238, 0.38);
+  transition: border-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.v7-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border-radius: inherit;
+  pointer-events: none;
+  padding: 1px;
+  background: linear-gradient(
+    145deg,
+    rgba(0, 255, 157, 0.40) 0%,
+    rgba(34, 211, 238, 0.24) 36%,
+    rgba(56, 189, 248, 0.10) 68%,
+    rgba(168, 85, 247, 0.18) 100%
+  );
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+          mask-composite: exclude;
+}
+
+.v7-card > * {
+  position: relative;
+  z-index: 2;
+}
+
+.v7-card:hover {
+  border-color: rgba(0, 255, 157, 0.34);
+  box-shadow:
+    inset 0 1px 0 rgba(186, 230, 253, 0.16),
+    inset 0 0 0 1px rgba(0, 255, 157, 0.06),
+    0 18px 40px -18px rgba(0, 0, 0, 0.96),
+    0 0 28px -12px rgba(0, 255, 157, 0.24);
+}
+
+.v7-head {
+  border-bottom-color: rgba(34, 211, 238, 0.14);
+}
+
+.neural-arena {
+  border-color: rgba(0, 255, 157, 0.30);
+  box-shadow:
+    inset 0 1px 0 rgba(186, 230, 253, 0.10),
+    0 20px 50px -20px rgba(0, 0, 0, 0.95),
+    inset 0 0 50px rgba(0, 255, 157, 0.05),
+    0 0 28px -14px rgba(0, 255, 157, 0.30);
+}
+
+.scan-card,
+.feed-card,
+.opp-row,
+.pos-card,
+.ord-card,
+.act-row {
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+}
+
+.scan-card,
+.feed-card,
+.opp-row {
+  border-color: rgba(34, 211, 238, 0.14);
+  box-shadow: inset 0 1px 0 rgba(186, 230, 253, 0.05);
+}
+
+.scan-card:hover,
+.feed-card:hover,
+.opp-row:hover {
+  border-color: rgba(0, 255, 157, 0.30);
+}
+
+/* Kill horizontal overflow in every scrollable rail */
+.rail-list,
+.feed-list,
+.pos-list,
+.act-list,
+.rank-list,
+.ord-list {
+  overflow-x: hidden;
+  overflow-y: auto;
+  min-width: 0;
+  max-width: 100%;
+  scrollbar-gutter: stable;
+}
+
+.fc-top,
+.fc-bot,
+.sc-top,
+.opp-top,
+.pc-head {
+  min-width: 0;
+}
+
+.fc-title,
+.fc-agent,
+.ord-sym {
+  min-width: 0;
+  flex: 1 1 auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fc-val {
+  flex: 0 0 auto;
+}
+
+.v7-left .v7-activity-card,
+.v7-activity-card .act-list,
+.act-row,
+.act-title,
+.act-sub,
+.act-side {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.v7-activity-card .act-list {
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+
+.act-row {
+  width: 100%;
+  overflow: hidden;
+}
+
+.act-title,
+.act-sub {
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  white-space: normal;
+}
+
+.act-row .fomo-link {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.v7-left .v7-card:first-child,
+.v7-right .v7-card:nth-child(2) {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.v7-left .rail-list,
+.v7-right .feed-list,
+.v7-right .pos-list {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+@media (min-width: 1100px) {
+  :root { --desk-pad: 14px; }
+
+  .v7-layout {
+    grid-template-columns: minmax(300px, 27fr) minmax(540px, 46fr) minmax(300px, 27fr);
+    gap: 14px;
+    height: calc(100dvh - 168px);
+    max-height: calc(100dvh - 168px);
+    min-height: 620px;
+    overflow: hidden;
+  }
+
+  .v7-left,
+  .v7-right,
+  .v7-center {
+    min-height: 0;
+    height: 100%;
+    max-height: 100%;
+    overflow: hidden;
+  }
+
+  .neural-arena {
+    min-height: 100%;
+    height: 100%;
+  }
+
+  .v7-left .v7-card:first-child {
+    flex: 0 0 auto;
+    max-height: none;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .v7-left .v7-activity-card {
+    flex: 1 1 auto;
+    max-height: none;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .v7-right .v7-card:nth-child(2) {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .v7-right .v7-chart-card {
+    flex: 0 0 auto;
+  }
+}
+
+@media (min-width: 1600px) {
+  :root { --desk-pad: 16px; }
+
+  .v7-layout {
+    grid-template-columns: minmax(340px, 26.5fr) minmax(640px, 47fr) minmax(340px, 26.5fr);
+    gap: 16px;
+  }
+
+  .agent-node { width: 174px; }
+}
+
+@media (min-width: 1920px) {
+  .v7-layout {
+    grid-template-columns: minmax(380px, 26fr) minmax(760px, 48fr) minmax(380px, 26fr);
+    gap: 16px;
+  }
+
+  .agent-node { width: 182px; }
+}
+
+@media (max-width: 1099px) {
+  .v7-left .v7-card:first-child,
+  .v7-right .v7-card:nth-child(2) {
+    max-height: none;
+  }
+
+  .v7-left .rail-list,
+  .v7-right .feed-list,
+  .v7-right .pos-list {
+    overflow-y: visible;
+  }
+}
+
+@media (max-width: 859px) {
+  :root { --desk-pad: 12px; }
+
+  .home-loaded { padding: 10px var(--desk-pad) 0; }
+
+  .v7-card { border-radius: 14px; }
+
+  .v7-left .v7-activity-card { max-height: 420px; }
+}
