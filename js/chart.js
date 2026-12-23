@@ -85,6 +85,10 @@
       this._bindPointer();
       this.resize();
       window.addEventListener("resize", () => this.resize());
+      if (typeof ResizeObserver !== "undefined" && this.wrap) {
+        this._ro = new ResizeObserver(() => this.resize());
+        this._ro.observe(this.wrap);
+      }
     }
 
     _bindPointer() {
@@ -223,6 +227,11 @@
       }
       if (minV === maxV) {
         const pad = Math.max(0.25, Math.abs(minV) * 0.02);
+        minV -= pad;
+        maxV += pad;
+      } else {
+        const span = maxV - minV;
+        const pad = Math.max(span * 0.10, 0.25);
         minV -= pad;
         maxV += pad;
       }
