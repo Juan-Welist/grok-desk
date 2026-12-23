@@ -15,7 +15,7 @@
   <link rel="manifest" href="manifest.json">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
   <link rel="icon" href="apple-touch-icon.png" type="image/png">
-  <link rel="stylesheet" href="css/app.css?v=9.1">
+  <link rel="stylesheet" href="css/app.css?v=9.2">
 </head>
 <body class="is-loading" data-tab="home">
   <div class="bg-aurora" aria-hidden="true"></div>
@@ -136,12 +136,16 @@
               </div>
 
               <div class="grok-sun-wrap" id="grokSun">
+                <div class="core-volume" aria-hidden="true"></div>
                 <div class="holo-ring r1"></div>
                 <div class="holo-ring r2"></div>
                 <div class="holo-ring r3"></div>
+                <div class="holo-arc a1" aria-hidden="true"></div>
+                <div class="holo-arc a2" aria-hidden="true"></div>
                 <div class="grok-orb hero-orb" aria-label="Grok Core">
                   <i></i><i></i>
                 </div>
+                <div class="core-stale-tag" id="coreStaleTag" hidden>STALE</div>
               </div>
 
               <div class="orbital-nodes" id="orbitalNodes"></div>
@@ -353,7 +357,7 @@
   <script src="js/odometer.js?v=9.0"></script>
   <script src="js/chart.js?v=9.1"></script>
   <script src="js/screens.js?v=9.0"></script>
-  <script src="js/swarm.js?v=9.0"></script>
+  <script src="js/swarm.js?v=9.2"></script>
   <script src="js/app.js?v=9.0"></script>
 </body>
 </html>

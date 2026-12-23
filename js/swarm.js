@@ -74,6 +74,12 @@
     return "$" + raw;
   }
 
+  function priceStrong(n) {
+    const label = formatPosPrice(n);
+    const longCls = label.length >= 12 ? " is-long-px" : "";
+    return `<strong class="${longCls.trim()}">${esc(label)}</strong>`;
+  }
+
   function formatMultX(n) {
     const v = num(n);
     if (v == null) return null;
@@ -261,10 +267,10 @@
           <span class="pc-pnl ${pnlUp ? "is-up" : "is-down"}">${esc(pnlStr)}</span>
         </div>
         <div class="pc-grid">
-          <div><span>ENTRY</span><strong>${esc(formatPosPrice(pos.entry))}</strong><em>${esc(pos.size != null ? global.Screens.formatUsd(pos.size) : "—")}</em></div>
-          <div><span>NOW</span><strong>${esc(nowBits[0])}</strong>${nowBits[1] ? `<em>${esc(nowBits[1])}</em>` : ""}</div>
+          <div><span>ENTRY</span>${priceStrong(pos.entry)}<em>${esc(pos.size != null ? global.Screens.formatUsd(pos.size) : "—")}</em></div>
+          <div><span>NOW</span>${priceStrong(pos.current)}${nowBits[1] ? `<em>${esc(nowBits[1])}</em>` : ""}</div>
           <div><span>VALUE</span><strong>${esc(pos.value != null ? global.Screens.formatUsd(pos.value) : "—")}</strong></div>
-          <div><span>PEAK</span><strong>${esc(peakBits[0])}</strong>${peakBits[1] ? `<em>${esc(peakBits[1])}</em>` : ""}</div>
+          <div><span>PEAK</span>${priceStrong(pos.peak)}${peakBits[1] ? `<em>${esc(peakBits[1])}</em>` : ""}</div>
         </div>
         <div class="pc-range ${barTone}" aria-hidden="true">
           <div class="pc-track">
@@ -359,20 +365,39 @@
     return { label: "NEW", cls: "st-analysis" };
   }
 
-  // Core glow is static and tracks desk freshness. A ring fires only on a real state update.
+  const CONDUIT_FEED_S = 20;
+
+  function reducedMotion() {
+    return window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  }
+
+  // Core glow, pulse, and ambient depth track desk freshness. A ring fires only on a real state update.
   class NeuralField {
     constructor(canvas) {
       this.canvas = canvas;
       this.ctx = canvas ? canvas.getContext("2d") : null;
       this.pulses = [];
+      this.motes = [];
       this.w = 0;
       this.h = 0;
+      this.t = 0;
       this.level = "offline";
       this.raf = 0;
       if (this.canvas && this.ctx) {
+        for (let i = 0; i < 42; i++) {
+          this.motes.push({
+            x: Math.random(),
+            y: Math.random(),
+            r: 0.6 + Math.random() * 1.3,
+            a: 0.05 + Math.random() * 0.10,
+            cyan: i % 3 === 0,
+            drift: 0.00008 + Math.random() * 0.00016,
+            phase: Math.random() * Math.PI * 2,
+          });
+        }
         this.resize();
         window.addEventListener("resize", () => this.resize());
-        this.draw();
+        this.syncLoop();
       }
     }
 
@@ -389,28 +414,38 @@
     }
 
     setLevel(level) {
-      this.level = level || "offline";
-      if (!this.pulses.length) this.draw();
+      const next = level || "offline";
+      if (next !== "fresh") this.pulses = [];
+      this.level = next;
+      this.syncLoop();
     }
 
     pulse() {
-      this.pulses.push({ r: 62, alpha: 0.46 });
+      if (this.level !== "fresh" || reducedMotion()) return;
+      this.pulses.push({ r: 78, alpha: 0.42 });
       if (this.pulses.length > 3) this.pulses.shift();
-      this.animate();
+      this.syncLoop();
     }
 
-    animate() {
-      if (this.raf || !this.ctx) return;
-      const reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-      if (reduced) {
-        this.pulses = [];
+    wantsMotion() {
+      return this.level === "fresh" && !reducedMotion();
+    }
+
+    syncLoop() {
+      if (!this.ctx) return;
+      if (!this.wantsMotion()) {
+        if (this.raf) {
+          cancelAnimationFrame(this.raf);
+          this.raf = 0;
+        }
         this.draw();
         return;
       }
+      if (this.raf) return;
       const step = () => {
+        this.raf = 0;
         this.draw();
-        if (this.pulses.length) this.raf = requestAnimationFrame(step);
-        else this.raf = 0;
+        if (this.wantsMotion()) this.raf = requestAnimationFrame(step);
       };
       this.raf = requestAnimationFrame(step);
     }
@@ -421,20 +456,57 @@
       if (!w || !h) return;
       const cx = w * 0.5, cy = h * 0.5;
       const scale = Math.min(w, h) / 520;
+      const live = this.level === "fresh";
+      const aging = this.level === "aging";
       ctx.clearRect(0, 0, w, h);
+      if (live && !reducedMotion()) this.t += 0.016;
 
-      const glow = this.level === "fresh" ? 0.22 : this.level === "aging" ? 0.12 : 0.10;
-      const rAura = 188 * scale;
-      const g = ctx.createRadialGradient(cx, cy, 24 * scale, cx, cy, rAura);
+      const depth = ctx.createRadialGradient(cx, cy, 40 * scale, cx, cy, Math.max(w, h) * 0.62);
+      if (live) {
+        depth.addColorStop(0, "rgba(0, 255, 157, 0.10)");
+        depth.addColorStop(0.38, "rgba(34, 211, 238, 0.05)");
+        depth.addColorStop(1, "rgba(0, 0, 0, 0)");
+      } else if (aging) {
+        depth.addColorStop(0, "rgba(245, 158, 11, 0.08)");
+        depth.addColorStop(0.42, "rgba(245, 158, 11, 0.03)");
+        depth.addColorStop(1, "rgba(0, 0, 0, 0)");
+      } else {
+        depth.addColorStop(0, "rgba(148, 163, 184, 0.05)");
+        depth.addColorStop(1, "rgba(0, 0, 0, 0)");
+      }
+      ctx.fillStyle = depth;
+      ctx.fillRect(0, 0, w, h);
+
+      const moteAlpha = live ? 1 : aging ? 0.55 : 0.28;
+      for (const m of this.motes) {
+        if (live && !reducedMotion()) {
+          m.y -= m.drift;
+          if (m.y < -0.02) m.y = 1.02;
+        }
+        const px = m.x * w + Math.sin(this.t * 0.35 + m.phase) * (live ? 4 : 0);
+        const py = m.y * h;
+        ctx.beginPath();
+        ctx.arc(px, py, m.r, 0, Math.PI * 2);
+        ctx.fillStyle = m.cyan
+          ? ("rgba(34, 211, 238, " + (m.a * moteAlpha).toFixed(3) + ")")
+          : ("rgba(0, 255, 157, " + (m.a * moteAlpha).toFixed(3) + ")");
+        ctx.fill();
+      }
+
+      const breath = live && !reducedMotion() ? (0.92 + Math.sin(this.t * 1.35) * 0.08) : 1;
+      const glow = live ? 0.34 * breath : aging ? 0.16 : 0.07;
+      const rAura = (live ? 236 : aging ? 210 : 188) * scale;
+      const g = ctx.createRadialGradient(cx, cy, 28 * scale, cx, cy, rAura);
       if (this.level === "stale" || this.level === "offline") {
-        g.addColorStop(0, "rgba(255, 77, 109, " + glow.toFixed(3) + ")");
-        g.addColorStop(0.55, "rgba(255, 77, 109, 0.04)");
-      } else if (this.level === "aging") {
+        g.addColorStop(0, "rgba(148, 163, 184, " + glow.toFixed(3) + ")");
+        g.addColorStop(0.55, "rgba(100, 116, 139, 0.03)");
+      } else if (aging) {
         g.addColorStop(0, "rgba(245, 158, 11, " + glow.toFixed(3) + ")");
-        g.addColorStop(0.55, "rgba(245, 158, 11, 0.04)");
+        g.addColorStop(0.5, "rgba(245, 158, 11, 0.05)");
       } else {
         g.addColorStop(0, "rgba(0, 255, 157, " + glow.toFixed(3) + ")");
-        g.addColorStop(0.55, "rgba(34, 211, 238, 0.08)");
+        g.addColorStop(0.42, "rgba(34, 211, 238, 0.14)");
+        g.addColorStop(0.72, "rgba(0, 255, 157, 0.04)");
       }
       g.addColorStop(1, "rgba(0, 0, 0, 0)");
       ctx.fillStyle = g;
@@ -442,11 +514,21 @@
       ctx.arc(cx, cy, rAura, 0, Math.PI * 2);
       ctx.fill();
 
+      if (live) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(cx, cy, 118 * scale, 0, Math.PI * 2);
+        ctx.strokeStyle = "rgba(0, 255, 157, " + (0.10 * breath).toFixed(3) + ")";
+        ctx.lineWidth = 10;
+        ctx.stroke();
+        ctx.restore();
+      }
+
       for (let i = this.pulses.length - 1; i >= 0; i--) {
         const pl = this.pulses[i];
         pl.r += 1.7;
         pl.alpha *= 0.978;
-        if (pl.alpha < 0.02 || pl.r > 245) {
+        if (pl.alpha < 0.02 || pl.r > 280) {
           this.pulses.splice(i, 1);
           continue;
         }
@@ -494,6 +576,12 @@
       const feed = T.feedHead(botsBot);
       const headline = botsBot.headline || null;
       const count = T.num(botsBot.count);
+      const feedAge = feed ? T.ageSec(feed.ts) : null;
+      const conduitLive = !!(stt.fresh && (
+        (queue != null && queue > 0)
+        || T.laneMatches(st, meta.id)
+        || (feedAge != null && feedAge < CONDUIT_FEED_S)
+      ));
       const decisions = (Array.isArray(botsBot.decisions) && botsBot.decisions.length)
         ? botsBot.decisions
         : (Array.isArray(botsBot.feed) && botsBot.feed.length)
@@ -511,6 +599,7 @@
         lastAction: lastActionText(feed),
         feed,
         activePulse: stt.fresh && stt.busy,
+        conduitLive,
         decisions,
         metric: headline || (count != null ? String(count) : "—"),
         task: lastActionText(feed),
@@ -543,11 +632,16 @@
 
     const defs = `<defs>
       <filter id="nodeGlow" x="-50%" y="-50%" width="200%" height="200%">
-        <feGaussianBlur stdDeviation="3.2" result="b"/>
+        <feGaussianBlur stdDeviation="3.4" result="b"/>
+        <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+      </filter>
+      <filter id="beamGlow" x="-40%" y="-40%" width="180%" height="180%">
+        <feGaussianBlur stdDeviation="2.4" result="b"/>
         <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
       </filter>
     </defs>`;
 
+    const coreR = Math.max(36, sRect.width * 0.46);
     const paths = agents.map((ag, idx) => {
       const nodeEl = document.getElementById("agent-node-" + ag.id);
       if (!nodeEl) return "";
@@ -557,27 +651,36 @@
 
       const dx = nx - cx;
       const dy = ny - cy;
-      const mx = (cx + nx) * 0.5 - dy * 0.13;
-      const my = (cy + ny) * 0.5 + dx * 0.13;
+      const dist = Math.hypot(dx, dy) || 1;
+      const ux = dx / dist;
+      const uy = dy / dist;
+      const sx = cx + ux * coreR;
+      const sy = cy + uy * coreR;
+      const nodePad = Math.min(nr.width, nr.height) * 0.42;
+      const ex = nx - ux * nodePad;
+      const ey = ny - uy * nodePad;
+      const mx = (sx + ex) * 0.5 - (ey - sy) * 0.20;
+      const my = (sy + ey) * 0.5 + (ex - sx) * 0.20;
       const pid = "conduit-" + ag.id;
-      const d = `M ${cx.toFixed(1)} ${cy.toFixed(1)} Q ${mx.toFixed(1)} ${my.toFixed(1)} ${nx.toFixed(1)} ${ny.toFixed(1)}`;
+      const d = `M ${sx.toFixed(1)} ${sy.toFixed(1)} Q ${mx.toFixed(1)} ${my.toFixed(1)} ${ex.toFixed(1)} ${ey.toFixed(1)}`;
 
-      const isActive = !!ag.activePulse;
-      const strokeOp = isActive ? "0.80" : "0.24";
-      const sw = isActive ? "2.2" : "1.2";
-      const dur = (2.2 + (idx % 4) * 0.45).toFixed(2);
+      const isActive = !!ag.conduitLive;
+      const strokeOp = isActive ? "0.88" : "0.34";
+      const sw = isActive ? "2.4" : "1.45";
+      const dur = (2.4 + (idx % 4) * 0.4).toFixed(2);
 
       const particles = isActive
-        ? `<circle r="3.6" fill="#ffffff" filter="url(#nodeGlow)">
+        ? `<circle r="3.2" fill="#ffffff" filter="url(#nodeGlow)">
              <animateMotion dur="${dur}s" repeatCount="indefinite"><mpath href="#${pid}"/></animateMotion>
            </circle>
-           <circle r="2.4" fill="${ag.color}" opacity="0.9" filter="url(#nodeGlow)">
-             <animateMotion dur="${dur}s" begin="${(Number(dur) * 0.5).toFixed(2)}s" repeatCount="indefinite"><mpath href="#${pid}"/></animateMotion>
+           <circle r="2.2" fill="${ag.color}" opacity="0.95" filter="url(#nodeGlow)">
+             <animateMotion dur="${dur}s" begin="${(Number(dur) * 0.48).toFixed(2)}s" repeatCount="indefinite"><mpath href="#${pid}"/></animateMotion>
            </circle>`
         : "";
 
       return `
-        <path d="${d}" fill="none" stroke="rgba(4,7,13,0.65)" stroke-width="${isActive ? 5 : 3}" stroke-linecap="round" />
+        <path d="${d}" fill="none" stroke="rgba(4,7,13,0.55)" stroke-width="${isActive ? 6 : 3.4}" stroke-linecap="round" />
+        <path d="${d}" fill="none" stroke="${ag.color}" stroke-width="${isActive ? 5.2 : 3.1}" opacity="${isActive ? 0.22 : 0.10}" stroke-linecap="round" filter="url(#beamGlow)" />
         <path id="${pid}" d="${d}" fill="none" stroke="${ag.color}" stroke-width="${sw}" opacity="${strokeOp}" stroke-linecap="round" ${isActive ? 'filter="url(#nodeGlow)"' : ""} />
         ${particles}
       `;
@@ -892,6 +995,20 @@
   let fieldInst = null;
   let lastSig = "";
 
+  function applyArenaFreshness(freshness) {
+    const level = (freshness && freshness.level) || "offline";
+    document.body.dataset.fresh = level;
+    const arena = document.getElementById("neuralArena");
+    if (arena) {
+      arena.classList.remove("is-fresh", "is-aging", "is-stale", "is-offline");
+      arena.classList.add("is-" + level);
+    }
+    const tag = document.getElementById("coreStaleTag");
+    if (tag) tag.hidden = !(level === "stale" || level === "offline");
+    if (tag && level === "offline") tag.textContent = "OFFLINE";
+    else if (tag) tag.textContent = "STALE";
+  }
+
   function render(evt, activeRange) {
     if (!fieldInst) {
       const c = document.getElementById("neuralCanvas");
@@ -902,6 +1019,7 @@
     const T = global.DeskTruth;
     const freshness = T.deskFreshness(st, evt && evt.fetchedAt);
     T.applyFreshness(document, freshness);
+    applyArenaFreshness(freshness);
     if (fieldInst) fieldInst.setLevel(freshness.level);
 
     const running = (evt.bots && evt.bots.running != null) ? evt.bots.running
@@ -941,7 +1059,10 @@
   function tickLive(evt) {
     if (!evt || !evt.state || !global.DeskTruth) return;
     const T = global.DeskTruth;
-    T.applyFreshness(document, T.deskFreshness(evt.state, evt.fetchedAt));
+    const freshness = T.deskFreshness(evt.state, evt.fetchedAt);
+    T.applyFreshness(document, freshness);
+    applyArenaFreshness(freshness);
+    if (fieldInst) fieldInst.setLevel(freshness.level);
     document.querySelectorAll(".an-meta [data-hb]").forEach((el) => {
       const ts = el.getAttribute("data-hb");
       el.textContent = "HB " + (ts ? fmtAge(ts) : "—");
