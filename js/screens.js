@@ -138,7 +138,8 @@
 
   function miniCard(bot) {
     const color = bot.color || "#fff";
-    const alive = bot.alive ? "is-on" : "";
+    const hbAge = window.DeskTruth ? DeskTruth.ageSec(bot.heartbeat) : null;
+    const alive = (hbAge != null && hbAge < 120) || (hbAge == null && bot.alive) ? "is-on" : "";
     let body = "";
     if (bot.key === "scanner") {
       body = `<div class="feed">${(bot.feed || []).slice(0, 4).map((row) => {
@@ -150,14 +151,14 @@
       }).join("")}</div>`;
     } else if (bot.key === "analyst") {
       body = `<div class="analyst-row">${scoreRing(bot.score)}${layerStrips(bot.layers)}</div>
-        <div class="social-line">${esc((bot.social && bot.social.label) || "Social: off")}</div>`;
+        <div class="social-line">${esc((bot.social && bot.social.label) || "—")}</div>`;
     } else if (bot.key === "brain") {
       body = `${bot.size_line ? `<div class="brain-size">${esc(bot.size_line)}</div>` : ""}
         <div class="brain-rule">${esc(bot.rule_full || "")}<br>${esc(bot.rule_half || "")}</div>`;
     } else if (bot.key === "executor") {
       const bar = bot.bar || {};
       const cls = bar.state === "bought" || bar.state === "done" ? "is-go" : bar.state === "waiting" || bar.state === "clicking" ? "is-wait" : "";
-      body = `<div class="exec-bar ${cls}">${esc(bar.label || "Idle")}</div>`;
+      body = `<div class="exec-bar ${cls}">${esc(bar.label || "—")}</div>`;
     } else if (bot.key === "risk") {
       body = `<div class="pills">${(bot.pills || []).map((p) =>
         `<span class="pill is-${esc(p.tone || "stop")}">${esc(p.label)}</span>`
@@ -184,7 +185,7 @@
     const decisions = (bot.decisions || []).map((row) => activityRow(row, { fomo: true })).join("");
     return `<article class="bot-full" id="bot-full-${esc(bot.key || "")}" data-bot="${esc(bot.key || "")}">
       <div class="top">
-        <span class="status-dot ${bot.alive ? "is-on" : ""}"></span>
+        <span class="status-dot ${((window.DeskTruth && DeskTruth.ageSec(bot.heartbeat) != null && DeskTruth.ageSec(bot.heartbeat) < 120) || bot.alive) ? "is-on" : ""}"></span>
         <span class="bot-name" style="color:${esc(color)}">${esc(bot.name || "")}</span>
         <span class="count">${esc(bot.headline || "")}</span>
       </div>
@@ -260,8 +261,8 @@
       <span class="lab">${esc(ly.label)}</span>
       <span class="val">${esc(ly.value == null ? "—" : ly.value)}</span>
     </div>`).join("");
-    const social = (data.social && data.social.label) || "Social: off";
-    body.innerHTML = `<div class="discs">${discs}<span class="beam"></span></div>
+    const social = (data.social && data.social.label) || "—";
+    body.innerHTML = `<div class="discs">${discs}</div>
       <div class="layer-rows">${rows}</div>
       <div class="social-card">${esc(social)}</div>`;
   }
@@ -282,7 +283,7 @@
     }
     if (emptyEl) emptyEl.hidden = true;
     const url = safeUrl(data.url);
-    const shield = data.shield || { label: "0/8", passed: 0, total: 8 };
+    const shield = data.shield || null;
     const pos = data.position;
     let chg = "";
     if (pos && pos.entry_price != null && data.price != null) {
@@ -300,11 +301,11 @@
       const usd = pos.entry_usd != null ? pos.entry_usd : pos.size_usd;
       posLine = `<div class="pos-line">Your position · ${esc(formatUsd(usd))} in · Executor</div>`;
     }
-    const sub = [data.symbol || "X", data.chain || "Solana", data.age].filter(Boolean).join(" · ");
+    const sub = [data.symbol, data.chain, data.age].filter(Boolean).join(" · ") || "—";
     body.innerHTML = `
       <div class="coin-title">
         <h2>${esc(data.name || data.symbol || "Coin")}</h2>
-        <span class="shield ${shield.passed === shield.total ? "is-max" : ""}">${esc(shield.label)}</span>
+        <span class="shield ${shield && shield.passed === shield.total ? "is-max" : ""}">${esc(shield && shield.label ? shield.label : "—")}</span>
       </div>
       <div class="coin-sub">${esc(sub)}</div>
       <div class="coin-px">${esc(formatPrice(data.price))}</div>
@@ -408,12 +409,12 @@
       </div>
       <div class="acct-block">
         <div class="acct-label">Copy picks</div>
-        <a class="acct-row" href="${esc(tgHref("picks"))}" target="_blank" rel="noopener noreferrer">Off <span class="chev">›</span></a>
+        <a class="acct-row" href="${esc(tgHref("picks"))}" target="_blank" rel="noopener noreferrer">${esc((account && account.copy_picks && account.copy_picks.label) || (account && account.copy_picks) || "—")} <span class="chev">›</span></a>
         ${viaHint()}
       </div>
       <div class="acct-block">
         <div class="acct-label">Pushes</div>
-        <div class="acct-row">${esc((account && account.pushes && account.pushes.label) || "Telegram only (plan B)")}</div>
+        <div class="acct-row">${esc((account && account.pushes && account.pushes.label) || "—")}</div>
         <a class="row-link" href="${esc(tgHref("status"))}" target="_blank" rel="noopener noreferrer">Send test push <span class="chev">›</span></a>
         <button class="row-link" type="button" id="watchBtn">Watch in Grok Bot <span class="chev">›</span></button>
       </div>

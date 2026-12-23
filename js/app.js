@@ -118,8 +118,9 @@
   }
 
   function formatPct(n) {
+    if (n == null || n === "") return "—";
     const v = Number(n);
-    if (!Number.isFinite(v)) return "";
+    if (!Number.isFinite(v)) return "—";
     const sign = v > 0 ? "+" : "";
     return sign + v.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + "%";
   }
@@ -157,9 +158,9 @@
 
   function renderHero(state, { animate }) {
     if (!state || !Number.isFinite(Number(state.balance))) {
-      balanceEl.textContent = "";
+      balanceEl.textContent = "—";
       paperBadge.hidden = true;
-      todayPct.textContent = "";
+      todayPct.textContent = "—";
       todayPct.className = "today-pct";
       multPill.hidden = true;
       return;
@@ -167,10 +168,11 @@
     odometer.set(Number(state.balance), { animate });
     const mode = String(state.mode || "").toUpperCase();
     paperBadge.hidden = mode !== "PAPER";
-    const pct = Number(state.today_pct);
+    const pct = state.today_pct;
     todayPct.textContent = formatPct(pct);
-    todayPct.classList.toggle("is-up", pct > 0);
-    todayPct.classList.toggle("is-down", pct < 0);
+    const pctN = Number(pct);
+    todayPct.classList.toggle("is-up", Number.isFinite(pctN) && pctN > 0);
+    todayPct.classList.toggle("is-down", Number.isFinite(pctN) && pctN < 0);
     const mult = Number(state.multiplier);
     if (Number.isFinite(mult)) {
       multPill.textContent = formatMult(mult);
@@ -433,9 +435,16 @@
   function renderHomeExtras(evt) {
     const running = (evt.bots && evt.bots.running != null)
       ? evt.bots.running
-      : (evt.state && evt.state.bots_running) || 0;
-    document.getElementById("botsRunningLabel").textContent = running + " running";
-    Screens.renderCarousel(document.getElementById("botCarousel"), evt.bots);
+      : (evt.state && evt.state.bots_running != null ? evt.state.bots_running : null);
+    document.getElementById("botsRunningLabel").textContent = running != null ? (running + " running") : "—";
+    const botsView = evt.bots ? {
+      ...evt.bots,
+      bots: (evt.bots.bots || []).map((b) => {
+        const stBot = window.DeskTruth ? DeskTruth.findStateBot(evt.state, b.key || b.name) : null;
+        return { ...b, heartbeat: (stBot && stBot.heartbeat) || b.heartbeat, alive: stBot && stBot.alive != null ? stBot.alive : b.alive };
+      }),
+    } : evt.bots;
+    Screens.renderCarousel(document.getElementById("botCarousel"), botsView);
     const preview = (evt.activity && (evt.activity.preview || evt.activity.rows || [])).slice(0, 5);
     document.getElementById("activityPreview").innerHTML = preview.map((r) => Screens.activityRow(r)).join("");
   }
@@ -482,7 +491,14 @@
     const evt = latest;
     const loading = evt.status === "loading" || (evt.status === "error" && !evt.state);
     if (route.tab === "bots") {
-      Screens.renderBots(document.getElementById("botsStack"), evt.bots, { loading: loading && !evt.bots });
+      const botsView = evt.bots ? {
+        ...evt.bots,
+        bots: (evt.bots.bots || []).map((b) => {
+          const stBot = window.DeskTruth ? DeskTruth.findStateBot(evt.state, b.key || b.name) : null;
+          return { ...b, heartbeat: (stBot && stBot.heartbeat) || b.heartbeat, alive: stBot && stBot.alive != null ? stBot.alive : b.alive };
+        }),
+      } : evt.bots;
+      Screens.renderBots(document.getElementById("botsStack"), botsView, { loading: loading && !evt.bots });
     }
     if (route.tab === "activity") {
       Screens.renderActivity(
@@ -606,29 +622,34 @@
     }
     const syncEl = document.getElementById("kpiSync");
     if (syncEl) {
-      if (latest && latest.fetchedAt) {
-        const sec = Math.max(0, Math.round((Date.now() - latest.fetchedAt.getTime()) / 1000));
-        syncEl.textContent = sec < 60 ? sec + "s ago" : Math.floor(sec / 60) + "m ago";
-        syncEl.classList.toggle("is-up", sec <= 25);
-        syncEl.classList.toggle("is-warn", sec > 25 && sec <= 90);
-        syncEl.classList.toggle("is-down", sec > 90);
+      const stamp = latest && latest.state && (latest.state.updated_at || latest.state.ts);
+      if (stamp && window.DeskTruth) {
+        const fresh = DeskTruth.deskFreshness(latest.state, latest.fetchedAt);
+        syncEl.textContent = DeskTruth.fmtAge(stamp);
+        syncEl.classList.toggle("is-up", fresh.level === "fresh");
+        syncEl.classList.toggle("is-warn", fresh.level === "aging");
+        syncEl.classList.toggle("is-down", fresh.level === "stale" || fresh.level === "offline");
       } else {
-        syncEl.textContent = "syncing";
+        syncEl.textContent = "—";
       }
     }
   }
 
   function renderHud(evt) {
     const state = evt && evt.state;
-    const mode = String((state && state.mode) || "LIVE").toUpperCase();
+    const mode = state && state.mode ? String(state.mode).toUpperCase() : "";
     const beacon = document.getElementById("hudModeBeacon");
     const beaconText = document.getElementById("hudModeText");
+    const freshness = window.DeskTruth ? DeskTruth.deskFreshness(state, evt && evt.fetchedAt) : null;
     if (beacon && beaconText) {
       const isPaper = mode === "PAPER";
       beacon.classList.toggle("is-paper", isPaper);
-      beacon.classList.toggle("is-live", !isPaper);
-      beaconText.textContent = isPaper ? "PAPER // SIM" : "LIVE // FOMO";
+      if (!mode) beaconText.textContent = freshness ? freshness.label : "—";
+      else if (freshness && freshness.level === "stale") beaconText.textContent = (isPaper ? "PAPER" : mode) + " // STALE";
+      else if (freshness && freshness.level === "offline") beaconText.textContent = (isPaper ? "PAPER" : mode) + " // OFFLINE";
+      else beaconText.textContent = isPaper ? "PAPER // SIM" : (mode + " // FOMO");
     }
+    if (window.DeskTruth) DeskTruth.applyFreshness(document, freshness);
     const cashEl = document.getElementById("kpiCash");
     if (cashEl) {
       const rawCash = (evt.account && evt.account.cash != null)
@@ -641,14 +662,17 @@
       const list = (evt.bots && evt.bots.bots) || [];
       const running = (evt.bots && evt.bots.running != null)
         ? evt.bots.running
-        : (state && state.bots_running != null ? state.bots_running : list.filter((b) => b.alive).length);
-      botsEl.textContent = list.length ? (running + "/" + list.length + " ON") : (running + " ON");
+        : (state && state.bots_running != null ? state.bots_running : null);
+      botsEl.textContent = running == null ? "—" : (list.length ? (running + "/" + list.length + " ON") : (running + " ON"));
       botsEl.classList.toggle("is-up", running > 0);
     }
     const tonightEl = document.getElementById("kpiTonight");
     if (tonightEl) {
-      const rows = (evt.activity && (evt.activity.tonight || evt.activity.rows)) || [];
-      tonightEl.textContent = rows.length + " ops";
+      if (!evt.activity) tonightEl.textContent = "—";
+      else {
+        const rows = (evt.activity.tonight || evt.activity.rows) || [];
+        tonightEl.textContent = rows.length + " ops";
+      }
     }
     tickHudClock();
   }
@@ -658,5 +682,6 @@
     tickAge(latest.state);
     tickHudClock();
     if (window.SwarmCockpit && window.SwarmCockpit.tickPositionHolds) window.SwarmCockpit.tickPositionHolds();
+    if (window.SwarmCockpit && window.SwarmCockpit.tickLive) window.SwarmCockpit.tickLive(latest);
   }, 1000);
 })();

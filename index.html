@@ -15,7 +15,7 @@
   <link rel="manifest" href="manifest.json">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
   <link rel="icon" href="apple-touch-icon.png" type="image/png">
-  <link rel="stylesheet" href="css/app.css?v=8.6">
+  <link rel="stylesheet" href="css/app.css?v=9.0">
 </head>
 <body class="is-loading" data-tab="home">
   <div class="bg-aurora" aria-hidden="true"></div>
@@ -33,9 +33,9 @@
           <span class="brand-sub">// Swarm Core v8</span>
           <span class="brand-chevron">›</span>
         </div>
-        <div class="hud-beacon is-live" id="hudModeBeacon">
+        <div class="hud-beacon is-offline" id="hudModeBeacon">
           <span class="hud-ring" aria-hidden="true"></span>
-          <span id="hudModeText">LIVE // FOMO</span>
+          <span id="hudModeText">—</span>
         </div>
       </div>
 
@@ -61,8 +61,8 @@
         <div class="hm-item hm-hide-sm">
           <span class="hm-k">W / L</span>
           <div class="hm-inline">
-            <span class="stat-pill is-win" id="hudWins">0W</span>
-            <span class="stat-pill is-loss" id="hudLosses">0L</span>
+            <span class="stat-pill is-win" id="hudWins">—</span>
+            <span class="stat-pill is-loss" id="hudLosses">—</span>
           </div>
         </div>
         <span class="clock-pill" id="hudClock">--:--</span>
@@ -110,7 +110,7 @@
             <section class="v7-card">
               <header class="v7-head">
                 <h3>Token Scanner</h3>
-                <span class="live-tag">LIVE <i></i></span>
+                <span class="live-tag is-offline" data-fresh="desk" data-fresh-label="LIVE"><span class="live-tag-label">LIVE</span> <i></i></span>
               </header>
               <div class="rail-list" id="railScanner"></div>
             </section>
@@ -124,15 +124,15 @@
             </section>
           </aside>
 
-          <!-- CENTER STAGE (~54%): THE SUN & 8 PLANETS NEURAL SPIDER NETWORK -->
+          <!-- CENTER STAGE: 5 live desk agents -->
           <main class="v7-center">
             <section class="neural-arena" id="neuralArena">
               <canvas id="neuralCanvas" aria-hidden="true"></canvas>
               <svg id="spiderSvg" class="spider-svg" aria-hidden="true"></svg>
 
               <div class="arena-top-bar">
-                <span class="arena-badge">NEURAL SWARM CORE · 8 REAL AGENTS</span>
-                <span class="sync-tag" id="kpiSync">syncing</span>
+                <span class="arena-badge">SWARM CORE · 5 LIVE AGENTS</span>
+                <span class="sync-tag" id="kpiSync">—</span>
               </div>
 
               <div class="grok-sun-wrap" id="grokSun">
@@ -146,7 +146,7 @@
 
               <div class="orbital-nodes" id="orbitalNodes"></div>
 
-              <div class="core-readout" id="coreReadout">COORDINATING SWARM · LIVE</div>
+              <div class="core-readout" id="coreReadout">—</div>
             </section>
           </main>
 
@@ -155,7 +155,7 @@
             <section class="v7-card">
               <header class="v7-head">
                 <h3>Active Positions</h3>
-                <span class="live-tag">LIVE <i></i></span>
+                <span class="live-tag is-offline" data-fresh="desk" data-fresh-label="LIVE"><span class="live-tag-label">LIVE</span> <i></i></span>
               </header>
               <div class="pos-list" id="railPositions"></div>
             </section>
@@ -163,7 +163,7 @@
             <section class="v7-card">
               <header class="v7-head">
                 <h3>Live Trading Feed</h3>
-                <span class="live-tag">STREAM <i></i></span>
+                <span class="live-tag is-offline" data-fresh="desk" data-fresh-label="STREAM"><span class="live-tag-label">STREAM</span> <i></i></span>
               </header>
               <div class="feed-list" id="railFeed"></div>
             </section>
@@ -194,7 +194,7 @@
           <section class="v7-card">
             <header class="v7-head">
               <h3>Recent Orders</h3>
-              <span class="live-tag">EXEC <i></i></span>
+              <span class="live-tag is-offline" data-fresh="desk" data-fresh-label="EXEC"><span class="live-tag-label">EXEC</span> <i></i></span>
             </header>
             <div class="ord-list" id="deckOrders"></div>
           </section>
@@ -202,7 +202,7 @@
           <section class="v7-card">
             <header class="v7-head">
               <h3>Top Opportunities</h3>
-              <span class="live-tag">RANK <i></i></span>
+              <span class="live-tag is-offline" data-fresh="desk" data-fresh-label="RANK"><span class="live-tag-label">RANK</span> <i></i></span>
             </header>
             <div class="rank-list" id="railRanks"></div>
           </section>
@@ -210,7 +210,7 @@
           <section class="v7-card">
             <header class="v7-head">
               <h3>Risk Guard &amp; Live Feed</h3>
-              <span class="live-tag">GUARD <i></i></span>
+              <span class="live-tag is-offline" data-fresh="desk" data-fresh-label="GUARD"><span class="live-tag-label">GUARD</span> <i></i></span>
             </header>
             <div id="deckRisk"></div>
             <div class="mini-live-wrap">
@@ -237,7 +237,7 @@
         <!-- Hidden/Secondary compatibility mount for existing botCarousel binding -->
         <section class="v7-card v7-bots-strip">
           <div class="section-head">
-            <h2>SWARM AGENTS · <span class="muted" id="botsRunningLabel">0 running</span></h2>
+            <h2>SWARM AGENTS · <span class="muted" id="botsRunningLabel">—</span></h2>
           </div>
           <div class="carousel" id="botCarousel"></div>
         </section>
@@ -348,11 +348,12 @@
 
   <div class="toast" id="toast" role="status"></div>
 
-  <script src="js/data.js?v=8.1"></script>
-  <script src="js/odometer.js?v=8.1"></script>
-  <script src="js/chart.js?v=8.1"></script>
-  <script src="js/screens.js?v=8.3"></script>
-  <script src="js/swarm.js?v=8.6"></script>
-  <script src="js/app.js?v=8.6"></script>
+  <script src="js/data.js?v=9.0"></script>
+  <script src="js/truth.js?v=9.0"></script>
+  <script src="js/odometer.js?v=9.0"></script>
+  <script src="js/chart.js?v=9.0"></script>
+  <script src="js/screens.js?v=9.0"></script>
+  <script src="js/swarm.js?v=9.0"></script>
+  <script src="js/app.js?v=9.0"></script>
 </body>
 </html>
