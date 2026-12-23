@@ -2808,11 +2808,11 @@ body::-webkit-scrollbar-corner,
 }
 
 /* Keep the five live-agent cards inside the center canvas */
-.agent-node.orb-0 { left: 50%; top: 12%; }
-.agent-node.orb-1 { left: 81%; top: 36%; }
-.agent-node.orb-2 { left: 81%; top: 74%; }
-.agent-node.orb-3 { left: 19%; top: 74%; }
-.agent-node.orb-4 { left: 19%; top: 36%; }
+.agent-node.orb-0 { left: 50%; top: 10.5%; }
+.agent-node.orb-1 { left: 86%; top: 33%; }
+.agent-node.orb-2 { left: 84%; top: 80%; }
+.agent-node.orb-3 { left: 16%; top: 80%; }
+.agent-node.orb-4 { left: 14%; top: 33%; }
 
 .feed-card {
   flex: 0 0 auto;
@@ -2968,5 +2968,297 @@ body[data-fresh="stale"] .neural-arena {
   .v7-right .v7-chart-card .chart-wrap {
     height: 192px;
     min-height: 192px;
+  }
+}
+
+/* ==========================================================================
+   SWARM CORE 2.0 — Variant B
+   Cinematic core + luminous conduits, current Grok Desk layout, live-data truth
+   ========================================================================== */
+
+.neural-arena {
+  background:
+    radial-gradient(circle at 50% 48%, rgba(0, 255, 157, 0.14) 0%, rgba(7, 12, 22, 0.92) 46%, rgba(4, 7, 13, 0.98) 100%);
+}
+
+.neural-arena.is-aging {
+  background:
+    radial-gradient(circle at 50% 48%, rgba(245, 158, 11, 0.10) 0%, rgba(7, 12, 22, 0.94) 50%, rgba(4, 7, 13, 0.98) 100%);
+  border-color: rgba(245, 158, 11, 0.28);
+}
+
+.neural-arena.is-stale,
+.neural-arena.is-offline,
+body[data-fresh="stale"] .neural-arena,
+body[data-fresh="offline"] .neural-arena {
+  background:
+    radial-gradient(circle at 50% 48%, rgba(100, 116, 139, 0.08) 0%, rgba(7, 12, 22, 0.96) 52%, rgba(4, 7, 13, 0.99) 100%);
+  border-color: rgba(148, 163, 184, 0.22);
+  box-shadow:
+    inset 0 1px 0 rgba(186, 230, 253, 0.06),
+    0 20px 50px -20px rgba(0, 0, 0, 0.95);
+}
+
+.core-volume {
+  position: absolute;
+  inset: 8%;
+  border-radius: 50%;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 50% 50%, rgba(0, 255, 157, 0.22) 0%, rgba(34, 211, 238, 0.10) 38%, rgba(0, 0, 0, 0) 72%);
+  filter: blur(10px);
+  z-index: 0;
+}
+
+.grok-sun-wrap {
+  width: 304px;
+  height: 304px;
+}
+
+.grok-orb.hero-orb {
+  width: 148px;
+  height: 148px;
+  gap: 20px;
+  box-shadow:
+    0 0 46px rgba(0, 255, 157, 0.72),
+    0 0 96px rgba(34, 211, 238, 0.36),
+    0 0 140px rgba(0, 255, 157, 0.16),
+    inset 0 -8px 18px rgba(4, 7, 13, 0.5);
+}
+.grok-orb.hero-orb i { width: 14px; height: 32px; }
+
+.holo-ring.r1 {
+  width: 198px;
+  height: 198px;
+  border: 1.8px solid rgba(0, 255, 157, 0.62);
+  box-shadow: 0 0 22px rgba(0, 255, 157, 0.32), inset 0 0 18px rgba(0, 255, 157, 0.08);
+}
+.holo-ring.r2 {
+  width: 248px;
+  height: 248px;
+  border: 0;
+  background: repeating-conic-gradient(
+    from 0deg,
+    rgba(34, 211, 238, 0.72) 0deg 2.2deg,
+    transparent 2.2deg 11deg
+  );
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 5px), #000 calc(100% - 4px));
+  mask: radial-gradient(farthest-side, transparent calc(100% - 5px), #000 calc(100% - 4px));
+  box-shadow: 0 0 18px rgba(34, 211, 238, 0.16);
+}
+.holo-ring.r3 {
+  width: 298px;
+  height: 298px;
+  border: 1px solid rgba(34, 211, 238, 0.22);
+  box-shadow: 0 0 36px rgba(34, 211, 238, 0.14);
+}
+
+.holo-arc {
+  position: absolute;
+  border-radius: 50%;
+  pointer-events: none;
+  border: 2px solid transparent;
+}
+.holo-arc.a1 {
+  width: 222px;
+  height: 222px;
+  border-top-color: rgba(0, 255, 157, 0.70);
+  border-right-color: rgba(34, 211, 238, 0.28);
+  transform: rotate(-18deg);
+}
+.holo-arc.a2 {
+  width: 274px;
+  height: 274px;
+  border-bottom-color: rgba(34, 211, 238, 0.55);
+  border-left-color: rgba(0, 255, 157, 0.22);
+  transform: rotate(24deg);
+}
+
+.core-stale-tag {
+  position: absolute;
+  left: 50%;
+  bottom: 18px;
+  transform: translateX(-50%);
+  z-index: 6;
+  font-family: var(--font-mono);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  color: #94a3b8;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(4, 9, 18, 0.82);
+  border: 1px solid rgba(148, 163, 184, 0.28);
+}
+
+.neural-arena.is-fresh .grok-orb.hero-orb {
+  animation: coreAlive 3.4s ease-in-out infinite;
+}
+.neural-arena.is-fresh .core-volume {
+  animation: coreVolumePulse 3.4s ease-in-out infinite;
+}
+.neural-arena.is-fresh .holo-ring.r1 {
+  animation: ringAlive 3.4s ease-in-out infinite;
+}
+
+.neural-arena.is-aging .grok-orb.hero-orb {
+  animation: none;
+  box-shadow:
+    0 0 28px rgba(245, 158, 11, 0.42),
+    0 0 64px rgba(245, 158, 11, 0.18),
+    inset 0 -8px 18px rgba(4, 7, 13, 0.5);
+}
+.neural-arena.is-aging .grok-orb.hero-orb i {
+  background: linear-gradient(180deg, #ffffff 0%, #f59e0b 100%);
+  box-shadow: 0 0 12px #f59e0b, 0 0 4px #ffffff;
+}
+.neural-arena.is-aging .core-volume {
+  background: radial-gradient(circle at 50% 50%, rgba(245, 158, 11, 0.20) 0%, rgba(245, 158, 11, 0.06) 42%, rgba(0, 0, 0, 0) 72%);
+  animation: none;
+}
+.neural-arena.is-aging .holo-ring.r1 {
+  border-color: rgba(245, 158, 11, 0.55);
+  box-shadow: 0 0 16px rgba(245, 158, 11, 0.22);
+  animation: none;
+}
+.neural-arena.is-aging .holo-ring.r2 {
+  background: repeating-conic-gradient(
+    from 0deg,
+    rgba(245, 158, 11, 0.62) 0deg 2.2deg,
+    transparent 2.2deg 11deg
+  );
+}
+.neural-arena.is-aging .holo-arc.a1 {
+  border-top-color: rgba(245, 158, 11, 0.62);
+  border-right-color: rgba(245, 158, 11, 0.22);
+}
+.neural-arena.is-aging .holo-arc.a2 {
+  border-bottom-color: rgba(245, 158, 11, 0.42);
+  border-left-color: rgba(245, 158, 11, 0.18);
+}
+
+.neural-arena.is-stale .grok-orb.hero-orb,
+.neural-arena.is-offline .grok-orb.hero-orb {
+  animation: none;
+  filter: saturate(0.35) brightness(0.78);
+  box-shadow:
+    0 0 16px rgba(148, 163, 184, 0.18),
+    0 0 36px rgba(15, 23, 42, 0.4),
+    inset 0 -8px 18px rgba(4, 7, 13, 0.5);
+}
+.neural-arena.is-stale .grok-orb.hero-orb i,
+.neural-arena.is-offline .grok-orb.hero-orb i {
+  background: linear-gradient(180deg, #e2e8f0 0%, #94a3b8 100%);
+  box-shadow: 0 0 8px rgba(148, 163, 184, 0.45);
+}
+.neural-arena.is-stale .core-volume,
+.neural-arena.is-offline .core-volume,
+.neural-arena.is-stale .holo-ring.r1,
+.neural-arena.is-offline .holo-ring.r1 {
+  animation: none;
+}
+.neural-arena.is-stale .core-volume,
+.neural-arena.is-offline .core-volume {
+  background: radial-gradient(circle at 50% 50%, rgba(148, 163, 184, 0.10) 0%, rgba(0, 0, 0, 0) 70%);
+  filter: blur(8px);
+}
+.neural-arena.is-stale .holo-ring.r1,
+.neural-arena.is-offline .holo-ring.r1 {
+  border-color: rgba(148, 163, 184, 0.28);
+  box-shadow: none;
+}
+.neural-arena.is-stale .holo-ring.r2,
+.neural-arena.is-offline .holo-ring.r2 {
+  background: repeating-conic-gradient(
+    from 0deg,
+    rgba(148, 163, 184, 0.34) 0deg 2.2deg,
+    transparent 2.2deg 11deg
+  );
+  box-shadow: none;
+}
+.neural-arena.is-stale .holo-ring.r3,
+.neural-arena.is-offline .holo-ring.r3 {
+  border-color: rgba(148, 163, 184, 0.16);
+  box-shadow: none;
+}
+.neural-arena.is-stale .holo-arc,
+.neural-arena.is-offline .holo-arc {
+  opacity: 0.35;
+}
+
+@keyframes coreAlive {
+  0%, 100% { transform: scale(1); filter: brightness(1); }
+  50% { transform: scale(1.028); filter: brightness(1.08); }
+}
+@keyframes coreVolumePulse {
+  0%, 100% { opacity: 0.78; transform: scale(1); }
+  50% { opacity: 1; transform: scale(1.04); }
+}
+@keyframes ringAlive {
+  0%, 100% { box-shadow: 0 0 18px rgba(0, 255, 157, 0.26), inset 0 0 14px rgba(0, 255, 157, 0.06); }
+  50% { box-shadow: 0 0 28px rgba(0, 255, 157, 0.42), inset 0 0 20px rgba(34, 211, 238, 0.10); }
+}
+
+.pc-grid strong {
+  overflow-wrap: normal;
+  word-break: keep-all;
+  white-space: nowrap;
+  overflow: hidden;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.025em;
+}
+.pc-grid strong.is-long-px {
+  font-size: 9.5px;
+  letter-spacing: -0.045em;
+}
+.pc-lv {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
+
+@media (min-width: 860px) and (max-width: 1599px) {
+  .grok-sun-wrap { width: 300px; height: 300px; }
+  .grok-orb.hero-orb { width: 148px; height: 148px; }
+  .holo-ring.r1 { width: 196px; height: 196px; }
+  .holo-ring.r2 { width: 246px; height: 246px; }
+  .holo-ring.r3 { width: 294px; height: 294px; }
+  .holo-arc.a1 { width: 220px; height: 220px; }
+  .holo-arc.a2 { width: 270px; height: 270px; }
+  .agent-node { width: 176px; }
+  .agent-node.orb-0 { left: 50%; top: 11%; }
+  .agent-node.orb-1 { left: 83%; top: 34%; }
+  .agent-node.orb-2 { left: 81%; top: 79%; }
+  .agent-node.orb-3 { left: 19%; top: 79%; }
+  .agent-node.orb-4 { left: 17%; top: 34%; }
+}
+
+@media (min-width: 1600px) {
+  .grok-sun-wrap { width: 318px; height: 318px; }
+  .grok-orb.hero-orb { width: 154px; height: 154px; }
+  .holo-ring.r1 { width: 208px; height: 208px; }
+  .holo-ring.r2 { width: 260px; height: 260px; }
+  .holo-ring.r3 { width: 312px; height: 312px; }
+  .holo-arc.a1 { width: 232px; height: 232px; }
+  .holo-arc.a2 { width: 286px; height: 286px; }
+}
+
+@media (max-width: 859px) {
+  .grok-sun-wrap { width: 226px; height: 226px; }
+  .grok-orb.hero-orb { width: 118px; height: 118px; }
+  .grok-orb.hero-orb i { width: 12px; height: 26px; }
+  .holo-ring.r1 { width: 154px; height: 154px; }
+  .holo-ring.r2 { width: 188px; height: 188px; }
+  .holo-ring.r3 { width: 222px; height: 222px; }
+  .holo-arc.a1 { width: 170px; height: 170px; }
+  .holo-arc.a2 { width: 206px; height: 206px; }
+  .core-stale-tag { bottom: 10px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .neural-arena.is-fresh .grok-orb.hero-orb,
+  .neural-arena.is-fresh .core-volume,
+  .neural-arena.is-fresh .holo-ring.r1 {
+    animation: none !important;
   }
 }
