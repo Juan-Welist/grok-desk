@@ -2930,3 +2930,43 @@ body[data-fresh="stale"] .neural-arena {
 @media (max-width: 859px) {
   .agent-node { width: 100%; min-height: 0; }
 }
+
+/* Equity Curve: keep the full chart card and plot visible.
+   Desktop rails were shrinking this card to ~152–220px, so the 188px canvas
+   overflowed the card and sat under the bottom deck. */
+.v7-chart-card .chart-wrap {
+  height: 192px;
+  min-height: 192px;
+}
+
+@media (min-width: 1100px) {
+  .v7-layout {
+    height: auto;
+    max-height: none;
+    min-height: max(620px, calc(100dvh - 168px));
+    overflow: visible;
+  }
+
+  .v7-left,
+  .v7-center,
+  .v7-right {
+    height: auto;
+    max-height: none;
+    min-height: max(620px, calc(100dvh - 168px));
+  }
+
+  .v7-right {
+    overflow: visible;
+  }
+
+  .v7-right .v7-chart-card {
+    flex: 0 0 auto;
+    min-height: 336px;
+    overflow: hidden;
+  }
+
+  .v7-right .v7-chart-card .chart-wrap {
+    height: 192px;
+    min-height: 192px;
+  }
+}
