@@ -58,6 +58,248 @@
     return (v > 0 ? "+" : "") + v.toFixed(1) + "%";
   }
 
+  function num(n) {
+    if (n == null || n === "") return null;
+    const v = Number(n);
+    return Number.isFinite(v) ? v : null;
+  }
+
+  function truthy(v) {
+    return v === true || v === 1 || v === "1" || v === "true";
+  }
+
+  function formatPosPrice(n) {
+    const v = num(n);
+    if (v == null) return "—";
+    const abs = Math.abs(v);
+    if (abs >= 1) return global.Screens.formatUsd(v, abs >= 100 ? 2 : 4);
+    if (abs >= 0.01) {
+      return "$" + v.toLocaleString("en-US", { minimumFractionDigits: 4, maximumFractionDigits: 6 });
+    }
+    const raw = v.toFixed(10).replace(/0+$/, "").replace(/\.$/, "");
+    return "$" + raw;
+  }
+
+  function formatMultX(n) {
+    const v = num(n);
+    if (v == null) return null;
+    return v.toFixed(2) + "x";
+  }
+
+  function formatSignedUsd(n) {
+    const v = num(n);
+    if (v == null) return null;
+    return (v > 0 ? "+" : "") + global.Screens.formatUsd(v);
+  }
+
+  function formatHoldDuration(ms) {
+    const total = Math.max(0, Math.floor(ms / 1000));
+    const h = Math.floor(total / 3600);
+    const m = Math.floor((total % 3600) / 60);
+    const s = total % 60;
+    if (h > 0) return h + "h" + String(m).padStart(2, "0") + "m";
+    if (m > 0) return m + "m";
+    return s + "s";
+  }
+
+  function holdLabel(openedAt, timeoutH) {
+    const opened = Date.parse(openedAt);
+    if (!Number.isFinite(opened)) return "—";
+    const heldMs = Math.max(0, Date.now() - opened);
+    const timeoutMs = (num(timeoutH) || 3) * 3600 * 1000;
+    const leftMs = timeoutMs - heldMs;
+    const held = formatHoldDuration(heldMs);
+    if (leftMs <= 0) return held + " · timeout";
+    return held + " · " + formatHoldDuration(leftMs) + " left";
+  }
+
+  function clampPct(n) {
+    if (!Number.isFinite(n)) return 0;
+    return Math.max(0, Math.min(100, n));
+  }
+
+  function findCoin(evt, mint) {
+    if (!mint) return null;
+    return getCoins(evt).find((c) => c && c.mint === mint) || null;
+  }
+
+  function resolveLivePrice(evt, p, coin) {
+    const direct = num(p && (p.current_price ?? p.price));
+    if (direct != null) return direct;
+    const st = (evt && evt.state) || {};
+    if (p && p.mint && st.prices && typeof st.prices === "object") {
+      const mapped = num(st.prices[p.mint] ?? (st.prices[p.mint] && st.prices[p.mint].price));
+      if (mapped != null) return mapped;
+    }
+    if (coin) {
+      const fromCoin = num(coin.price ?? coin.current_price);
+      if (fromCoin != null) return fromCoin;
+    }
+    return null;
+  }
+
+  function coinUrlFor(p, coin) {
+    const direct = global.Screens && global.Screens.safeUrl
+      ? global.Screens.safeUrl((p && p.coin_url) || (coin && (coin.url || coin.coin_url)))
+      : null;
+    if (direct) return direct;
+    if (p && p.mint) return "https://fomo.family/tokens/solana/" + encodeURIComponent(p.mint);
+    return null;
+  }
+
+  function enrichPosition(evt, p) {
+    const coin = findCoin(evt, p && p.mint);
+    const entry = num(p.entry_price);
+    const current = resolveLivePrice(evt, p, coin);
+    const peak = num(p.peak_price);
+    const tokens = num(p.tokens);
+    const size = num(p.size_usd);
+    const multiple = num(p.multiple) ?? (entry && current != null ? current / entry : null);
+    const peakMultiple = num(p.peak_multiple) ?? (entry && peak != null ? peak / entry : null);
+    const value = num(p.current_value_usd)
+      ?? (tokens != null && current != null ? tokens * current : null)
+      ?? num(p.value_usd)
+      ?? size;
+    let pnlUsd = num(p.unrealized_pnl_usd) ?? num(p.pnl_usd);
+    if (pnlUsd == null && value != null && size != null) pnlUsd = value - size;
+    let pnlPct = num(p.unrealized_pnl_pct) ?? num(p.pnl_pct);
+    if (pnlPct == null && multiple != null) pnlPct = (multiple - 1) * 100;
+    const tp1 = num(p.tp1_price) ?? num(p.tp_price) ?? (entry != null ? entry * 2 : null);
+    const tp2 = num(p.tp2_price) ?? (entry != null ? entry * 4 : null);
+    const trailOn = truthy(p.trail_active);
+    const trailStop = num(p.trail_stop_price);
+    const stop = (trailOn && trailStop != null) ? trailStop : num(p.stop_price);
+    return {
+      raw: p,
+      coin,
+      mint: p.mint || "",
+      symbol: p.symbol || "POS",
+      status: String(p.status || "OPEN").toUpperCase(),
+      entry,
+      current,
+      peak,
+      tokens,
+      size,
+      value,
+      multiple,
+      peakMultiple,
+      pnlUsd,
+      pnlPct,
+      tp1,
+      tp2,
+      stop,
+      stopRaw: num(p.stop_price),
+      trailOn,
+      trailStop,
+      tpDone: truthy(p.tp_done),
+      tp2Done: truthy(p.tp2_done),
+      timeoutH: num(p.timeout_h) ?? 3,
+      openedAt: p.opened_at || null,
+      marketCap: num(p.market_cap) ?? num(coin && coin.market_cap),
+      liquidity: num(p.liquidity_usd) ?? num(coin && (coin.liquidity_usd ?? coin.liquidity)),
+      score: num(p.score) ?? num(coin && coin.score),
+      coinUrl: coinUrlFor(p, coin),
+    };
+  }
+
+  function rangePct(price, lo, hi) {
+    if (price == null || lo == null || hi == null || hi === lo) return null;
+    return clampPct(((price - lo) / (hi - lo)) * 100);
+  }
+
+  function renderPositionCard(evt, p) {
+    const pos = enrichPosition(evt, p);
+    const pnlUp = pos.pnlUsd != null ? pos.pnlUsd >= 0 : (pos.pnlPct != null ? pos.pnlPct >= 0 : true);
+    const pnlBits = [];
+    if (pos.pnlUsd != null) pnlBits.push(formatSignedUsd(pos.pnlUsd));
+    const pctMult = [];
+    if (pos.pnlPct != null) pctMult.push(fmtPct(pos.pnlPct));
+    if (pos.multiple != null) pctMult.push(formatMultX(pos.multiple));
+    if (pctMult.length) pnlBits.push("(" + pctMult.join(" · ") + ")");
+    const pnlStr = pnlBits.length ? pnlBits.join(" ") : "OPEN";
+
+    const pills = [`<span class="pc-pill is-open">${esc(pos.status || "OPEN")}</span>`];
+    if (pos.tpDone) pills.push('<span class="pc-pill is-tp">TP1 ✓</span>');
+    if (pos.tp2Done) pills.push('<span class="pc-pill is-tp">TP2 ✓</span>');
+    if (pos.trailOn) pills.push('<span class="pc-pill is-trail">TRAIL ON</span>');
+
+    const nowBits = [formatPosPrice(pos.current)];
+    if (pos.multiple != null && pos.current != null) nowBits.push(formatMultX(pos.multiple));
+    const peakBits = [formatPosPrice(pos.peak)];
+    if (pos.peakMultiple != null && pos.peak != null) peakBits.push(formatMultX(pos.peakMultiple));
+
+    const lo = pos.stop != null ? pos.stop : (pos.entry != null ? pos.entry * 0.75 : null);
+    const hi = pos.tp2 != null ? pos.tp2 : (pos.entry != null ? pos.entry * 4 : null);
+    const markNow = rangePct(pos.current, lo, hi);
+    const markEntry = rangePct(pos.entry, lo, hi);
+    const markTp1 = rangePct(pos.tp1, lo, hi);
+    const markPeak = rangePct(pos.peak, lo, hi);
+    const fillW = markNow != null ? markNow : 0;
+    const barTone = pnlUp ? "is-up" : "is-down";
+
+    const levels = [];
+    levels.push(`<span class="pc-lv is-sl">SL ${esc(formatPosPrice(pos.stopRaw != null ? pos.stopRaw : pos.stop))}</span>`);
+    levels.push(`<span class="pc-lv is-tp">TP1 ${esc(formatPosPrice(pos.tp1))}</span>`);
+    levels.push(`<span class="pc-lv is-tp">TP2 ${esc(formatPosPrice(pos.tp2))}</span>`);
+    if (pos.trailOn) {
+      levels.push(`<span class="pc-lv is-trail">TRAIL ${esc(formatPosPrice(pos.trailStop != null ? pos.trailStop : pos.stop))}</span>`);
+    }
+
+    const meta = [];
+    meta.push(`<span class="pc-hold" data-opened-at="${esc(pos.openedAt || "")}" data-timeout-h="${esc(String(pos.timeoutH))}">${esc(holdLabel(pos.openedAt, pos.timeoutH))}</span>`);
+    if (pos.marketCap != null) meta.push(`<span><b>MC</b> ${esc(fmtCompactUsd(pos.marketCap) || "—")}</span>`);
+    if (pos.liquidity != null) meta.push(`<span><b>LIQ</b> ${esc(fmtCompactUsd(pos.liquidity) || "—")}</span>`);
+    if (pos.score != null) meta.push(`<span><b>SCORE</b> ${esc(String(Math.round(pos.score)))}</span>`);
+
+    const fomo = pos.coinUrl
+      ? `<a class="pc-fomo" href="${esc(pos.coinUrl)}" target="_blank" rel="noopener noreferrer">FOMO ↗</a>`
+      : "";
+
+    return `
+      <article class="pos-card" data-dest="coin" data-mint="${esc(pos.mint)}" tabindex="0" role="link" aria-label="Open ${esc(pos.symbol)} details">
+        <div class="pc-head">
+          <div class="pc-id">
+            <button type="button" class="pc-sym" data-dest="coin" data-mint="${esc(pos.mint)}">$${esc(pos.symbol)}</button>
+            <div class="pc-pills">${pills.join("")}</div>
+          </div>
+          <span class="pc-pnl ${pnlUp ? "is-up" : "is-down"}">${esc(pnlStr)}</span>
+        </div>
+        <div class="pc-grid">
+          <div><span>ENTRY</span><strong>${esc(formatPosPrice(pos.entry))}</strong><em>${esc(pos.size != null ? global.Screens.formatUsd(pos.size) : "—")}</em></div>
+          <div><span>NOW</span><strong>${esc(nowBits[0])}</strong>${nowBits[1] ? `<em>${esc(nowBits[1])}</em>` : ""}</div>
+          <div><span>VALUE</span><strong>${esc(pos.value != null ? global.Screens.formatUsd(pos.value) : "—")}</strong></div>
+          <div><span>PEAK</span><strong>${esc(peakBits[0])}</strong>${peakBits[1] ? `<em>${esc(peakBits[1])}</em>` : ""}</div>
+        </div>
+        <div class="pc-range ${barTone}" aria-hidden="true">
+          <div class="pc-track">
+            <i class="pc-fill" style="width:${fillW.toFixed(1)}%"></i>
+            ${markEntry != null ? `<b class="pc-tick is-entry" style="left:${markEntry.toFixed(1)}%" title="ENTRY"></b>` : ""}
+            ${markTp1 != null ? `<b class="pc-tick is-tp1" style="left:${markTp1.toFixed(1)}%" title="TP1"></b>` : ""}
+            ${markPeak != null ? `<b class="pc-tick is-peak" style="left:${markPeak.toFixed(1)}%" title="PEAK"></b>` : ""}
+            ${markNow != null ? `<b class="pc-marker" style="left:${markNow.toFixed(1)}%"></b>` : ""}
+          </div>
+          <div class="pc-range-labs">
+            <span>SL</span>
+            <span>ENTRY</span>
+            <span>TP1 2x</span>
+            <span>TP2 4x</span>
+          </div>
+        </div>
+        <div class="pc-levels">${levels.join("")}</div>
+        <div class="pc-foot">
+          <div class="pc-meta">${meta.join("")}</div>
+          ${fomo}
+        </div>
+      </article>
+    `;
+  }
+
+  function tickPositionHolds() {
+    document.querySelectorAll(".pc-hold[data-opened-at]").forEach((el) => {
+      el.textContent = holdLabel(el.getAttribute("data-opened-at"), el.getAttribute("data-timeout-h"));
+    });
+  }
+
   function getCoins(evt) {
     const raw = evt && evt.coins;
     if (!raw) return [];
@@ -576,37 +818,7 @@
       if (!positions.length) {
         posEl.innerHTML = '<div class="pos-flat">Flat · Hunting approved setups</div>';
       } else {
-        posEl.innerHTML = positions.map((p) => {
-          const entry = p.entry_price != null ? global.Screens.formatPrice(p.entry_price) : "—";
-          const cur = (p.current_price ?? p.price) != null ? global.Screens.formatPrice(p.current_price ?? p.price) : "—";
-          const val = (p.value_usd ?? p.size_usd ?? p.cost_usd) != null ? global.Screens.formatUsd(p.value_usd ?? p.size_usd ?? p.cost_usd) : "—";
-          const pnlNum = p.pnl_usd != null ? Number(p.pnl_usd) : null;
-          const pnlPct = p.pnl_pct != null ? Number(p.pnl_pct) : null;
-          const pnlStr = Number.isFinite(pnlNum)
-            ? ((pnlNum >= 0 ? "+" : "") + global.Screens.formatUsd(pnlNum) + (Number.isFinite(pnlPct) ? " (" + fmtPct(pnlPct) + ")" : ""))
-            : (Number.isFinite(pnlPct) ? fmtPct(pnlPct) : "OPEN");
-          const pnlCls = (Number.isFinite(pnlNum) ? pnlNum >= 0 : (Number.isFinite(pnlPct) ? pnlPct >= 0 : true)) ? "is-up" : "is-down";
-          const sl = p.stop_price != null ? global.Screens.formatPrice(p.stop_price) : "-25%";
-          const tp = p.tp_price != null ? global.Screens.formatPrice(p.tp_price) : (p.tp1_done ? "Trail 20%" : "2x / Trail");
-
-          return `
-            <button type="button" class="pos-card" data-dest="coin" data-mint="${esc(p.mint || "")}">
-              <div class="pc-head">
-                <span class="pc-sym">$${esc(p.symbol || "POS")}</span>
-                <span class="pc-pnl ${pnlCls}">${esc(pnlStr)}</span>
-              </div>
-              <div class="pc-grid">
-                <div><span>ENTRY</span><strong>${esc(entry)}</strong></div>
-                <div><span>NOW</span><strong>${esc(cur)}</strong></div>
-                <div><span>VALUE</span><strong>${esc(val)}</strong></div>
-              </div>
-              <div class="pc-guards">
-                <span class="pc-sl">SL ${esc(sl)}</span>
-                <span class="pc-tp">TP ${esc(tp)}</span>
-              </div>
-            </button>
-          `;
-        }).join("");
+        posEl.innerHTML = positions.map((p) => renderPositionCard(evt, p)).join("");
       }
     }
 
@@ -767,6 +979,7 @@
       renderDrawer(null);
       return;
     }
+    if (e.target.closest("a")) return;
     const coinBtn = e.target.closest("#view-home [data-mint]");
     if (coinBtn) {
       const mint = coinBtn.getAttribute("data-mint");
@@ -777,9 +990,16 @@
 
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape" && selectedAgentId) renderDrawer(null);
+    if ((e.key === "Enter" || e.key === " ") && e.target && e.target.classList && e.target.classList.contains("pos-card")) {
+      const mint = e.target.getAttribute("data-mint");
+      if (mint) {
+        e.preventDefault();
+        location.hash = "#coin/" + encodeURIComponent(mint);
+      }
+    }
   });
 
   window.addEventListener("resize", () => requestAnimationFrame(() => drawSpiderConduits(lastAgents)));
 
-  global.SwarmCockpit = { render, renderChartSummary };
+  global.SwarmCockpit = { render, renderChartSummary, tickPositionHolds };
 })(window);
