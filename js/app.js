@@ -654,5 +654,9 @@
   }
 
   tickHudClock();
-  ageTimer = setInterval(() => { tickAge(latest.state); tickHudClock(); }, 1000);
+  ageTimer = setInterval(() => {
+    tickAge(latest.state);
+    tickHudClock();
+    if (window.SwarmCockpit && window.SwarmCockpit.tickPositionHolds) window.SwarmCockpit.tickPositionHolds();
+  }, 1000);
 })();
