@@ -25,13 +25,7 @@
   }
 
   function fmtAge(ts) {
-    if (!ts) return "—";
-    const t = Date.parse(ts);
-    if (!Number.isFinite(t)) return "—";
-    const s = Math.max(0, Math.round((Date.now() - t) / 1000));
-    if (s < 60) return s + "s";
-    if (s < 3600) return Math.floor(s / 60) + "m";
-    return Math.floor(s / 3600) + "h";
+    return (global.DeskTruth && DeskTruth.fmtAge) ? DeskTruth.fmtAge(ts) : "—";
   }
 
   function fmtAgeMin(m) {
@@ -106,7 +100,9 @@
     const opened = Date.parse(openedAt);
     if (!Number.isFinite(opened)) return "—";
     const heldMs = Math.max(0, Date.now() - opened);
-    const timeoutMs = (num(timeoutH) || 3) * 3600 * 1000;
+    const timeoutN = num(timeoutH);
+    if (timeoutN == null) return formatHoldDuration(heldMs);
+    const timeoutMs = timeoutN * 3600 * 1000;
     const leftMs = timeoutMs - heldMs;
     const held = formatHoldDuration(heldMs);
     if (leftMs <= 0) return held + " · timeout";
@@ -164,8 +160,8 @@
     if (pnlUsd == null && value != null && size != null) pnlUsd = value - size;
     let pnlPct = num(p.unrealized_pnl_pct) ?? num(p.pnl_pct);
     if (pnlPct == null && multiple != null) pnlPct = (multiple - 1) * 100;
-    const tp1 = num(p.tp1_price) ?? num(p.tp_price) ?? (entry != null ? entry * 2 : null);
-    const tp2 = num(p.tp2_price) ?? (entry != null ? entry * 4 : null);
+    const tp1 = num(p.tp1_price) ?? num(p.tp_price);
+    const tp2 = num(p.tp2_price);
     const trailOn = truthy(p.trail_active);
     const trailStop = num(p.trail_stop_price);
     const stop = (trailOn && trailStop != null) ? trailStop : num(p.stop_price);
@@ -193,7 +189,7 @@
       trailStop,
       tpDone: truthy(p.tp_done),
       tp2Done: truthy(p.tp2_done),
-      timeoutH: num(p.timeout_h) ?? 3,
+      timeoutH: num(p.timeout_h),
       openedAt: p.opened_at || null,
       marketCap: num(p.market_cap) ?? num(coin && coin.market_cap),
       liquidity: num(p.liquidity_usd) ?? num(coin && (coin.liquidity_usd ?? coin.liquidity)),
@@ -216,7 +212,7 @@
     if (pos.pnlPct != null) pctMult.push(fmtPct(pos.pnlPct));
     if (pos.multiple != null) pctMult.push(formatMultX(pos.multiple));
     if (pctMult.length) pnlBits.push("(" + pctMult.join(" · ") + ")");
-    const pnlStr = pnlBits.length ? pnlBits.join(" ") : "OPEN";
+    const pnlStr = pnlBits.length ? pnlBits.join(" ") : "—";
 
     const pills = [`<span class="pc-pill is-open">${esc(pos.status || "OPEN")}</span>`];
     if (pos.tpDone) pills.push('<span class="pc-pill is-tp">TP1 ✓</span>');
@@ -228,8 +224,8 @@
     const peakBits = [formatPosPrice(pos.peak)];
     if (pos.peakMultiple != null && pos.peak != null) peakBits.push(formatMultX(pos.peakMultiple));
 
-    const lo = pos.stop != null ? pos.stop : (pos.entry != null ? pos.entry * 0.75 : null);
-    const hi = pos.tp2 != null ? pos.tp2 : (pos.entry != null ? pos.entry * 4 : null);
+    const lo = pos.stop != null ? pos.stop : pos.entry;
+    const hi = pos.tp2 != null ? pos.tp2 : (pos.tp1 != null ? pos.tp1 : pos.peak);
     const markNow = rangePct(pos.current, lo, hi);
     const markEntry = rangePct(pos.entry, lo, hi);
     const markTp1 = rangePct(pos.tp1, lo, hi);
@@ -281,8 +277,8 @@
           <div class="pc-range-labs">
             <span>SL</span>
             <span>ENTRY</span>
-            <span>TP1 2x</span>
-            <span>TP2 4x</span>
+            <span>TP1</span>
+            <span>TP2</span>
           </div>
         </div>
         <div class="pc-levels">${levels.join("")}</div>
@@ -363,32 +359,20 @@
     return { label: "NEW", cls: "st-analysis" };
   }
 
-  // ---------- 1. Enhanced NeuralField with subtle expanding energy pulses ----------
+  // Core glow is static and tracks desk freshness. A ring fires only on a real state update.
   class NeuralField {
     constructor(canvas) {
       this.canvas = canvas;
       this.ctx = canvas ? canvas.getContext("2d") : null;
-      this.particles = [];
       this.pulses = [];
-      this.t = 0;
       this.w = 0;
       this.h = 0;
-      this.running = false;
+      this.level = "offline";
+      this.raf = 0;
       if (this.canvas && this.ctx) {
-        for (let i = 0; i < 136; i++) {
-          this.particles.push({
-            angle: (Math.PI * 2 * i) / 136 + (Math.random() - 0.5) * 0.25,
-            r: 70 + Math.random() * 135,
-            spd: (0.0015 + Math.random() * 0.0036) * (i % 2 === 0 ? 1 : -1),
-            phase: Math.random() * Math.PI * 2,
-            len: 9 + Math.random() * 18,
-            cyan: i % 3 === 0,
-            alpha: 0.16 + Math.random() * 0.34,
-          });
-        }
         this.resize();
         window.addEventListener("resize", () => this.resize());
-        this.start();
+        this.draw();
       }
     }
 
@@ -401,23 +385,34 @@
       this.canvas.width = Math.round(this.w * dpr);
       this.canvas.height = Math.round(this.h * dpr);
       this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      this.draw();
+    }
+
+    setLevel(level) {
+      this.level = level || "offline";
+      if (!this.pulses.length) this.draw();
     }
 
     pulse() {
-      this.pulses.push({ r: 62, alpha: 0.52 });
-      if (this.pulses.length > 4) this.pulses.shift();
+      this.pulses.push({ r: 62, alpha: 0.46 });
+      if (this.pulses.length > 3) this.pulses.shift();
+      this.animate();
     }
 
-    start() {
-      if (this.running || !this.ctx) return;
-      this.running = true;
+    animate() {
+      if (this.raf || !this.ctx) return;
       const reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-      const loop = () => {
-        if (!this.running) return;
+      if (reduced) {
+        this.pulses = [];
         this.draw();
-        if (!reduced) requestAnimationFrame(loop);
+        return;
+      }
+      const step = () => {
+        this.draw();
+        if (this.pulses.length) this.raf = requestAnimationFrame(step);
+        else this.raf = 0;
       };
-      requestAnimationFrame(loop);
+      this.raf = requestAnimationFrame(step);
     }
 
     draw() {
@@ -427,27 +422,30 @@
       const cx = w * 0.5, cy = h * 0.5;
       const scale = Math.min(w, h) / 520;
       ctx.clearRect(0, 0, w, h);
-      this.t += 0.015;
 
-      // Ambient radial core glow
-      const rAura = (195 + Math.sin(this.t * 1.1) * 10) * scale;
+      const glow = this.level === "fresh" ? 0.22 : this.level === "aging" ? 0.12 : 0.10;
+      const rAura = 188 * scale;
       const g = ctx.createRadialGradient(cx, cy, 24 * scale, cx, cy, rAura);
-      g.addColorStop(0, "rgba(0, 255, 157, 0.28)");
-      g.addColorStop(0.45, "rgba(34, 211, 238, 0.11)");
+      if (this.level === "stale" || this.level === "offline") {
+        g.addColorStop(0, "rgba(255, 77, 109, " + glow.toFixed(3) + ")");
+        g.addColorStop(0.55, "rgba(255, 77, 109, 0.04)");
+      } else if (this.level === "aging") {
+        g.addColorStop(0, "rgba(245, 158, 11, " + glow.toFixed(3) + ")");
+        g.addColorStop(0.55, "rgba(245, 158, 11, 0.04)");
+      } else {
+        g.addColorStop(0, "rgba(0, 255, 157, " + glow.toFixed(3) + ")");
+        g.addColorStop(0.55, "rgba(34, 211, 238, 0.08)");
+      }
       g.addColorStop(1, "rgba(0, 0, 0, 0)");
       ctx.fillStyle = g;
       ctx.beginPath();
       ctx.arc(cx, cy, rAura, 0, Math.PI * 2);
       ctx.fill();
 
-      // Subtle periodic energy pulse ring
-      if (Math.floor(this.t * 60) % 240 === 0 && this.pulses.length < 2) {
-        this.pulses.push({ r: 66, alpha: 0.28 });
-      }
       for (let i = this.pulses.length - 1; i >= 0; i--) {
         const pl = this.pulses[i];
-        pl.r += 1.45;
-        pl.alpha *= 0.982;
+        pl.r += 1.7;
+        pl.alpha *= 0.978;
         if (pl.alpha < 0.02 || pl.r > 245) {
           this.pulses.splice(i, 1);
           continue;
@@ -460,134 +458,64 @@
         ctx.stroke();
         ctx.restore();
       }
-
-      // Glowing neural filaments
-      ctx.save();
-      ctx.globalCompositeOperation = "lighter";
-      ctx.lineCap = "round";
-      for (const p of this.particles) {
-        p.angle += p.spd;
-        const rad = (p.r + Math.sin(this.t * 1.4 + p.phase) * 10) * scale;
-        const x1 = cx + Math.cos(p.angle) * rad;
-        const y1 = cy + Math.sin(p.angle) * rad;
-        const tan = p.angle + (p.spd > 0 ? 1.2 : -1.2);
-        const x2 = x1 + Math.cos(tan) * p.len * scale;
-        const y2 = y1 + Math.sin(tan) * p.len * scale;
-        ctx.beginPath();
-        ctx.moveTo(x1, y1);
-        ctx.lineTo(x2, y2);
-        ctx.lineWidth = 1.15;
-        ctx.strokeStyle = p.cyan
-          ? ("rgba(34, 211, 238, " + p.alpha.toFixed(3) + ")")
-          : ("rgba(0, 255, 157, " + p.alpha.toFixed(3) + ")");
-        ctx.stroke();
-      }
-      ctx.restore();
     }
   }
 
-  // ---------- Build the 8 Real Desk Agents ----------
-  function buildEightAgents(evt) {
+  const AGENT_META = [
+    { id: "scanner", name: "SCANNER", role: "New pairs", color: "#22d3ee", slot: "orb-0" },
+    { id: "analyst", name: "ANALYST", role: "Audit and rank", color: "#a855f7", slot: "orb-1" },
+    { id: "brain", name: "BRAIN", role: "Size and setup", color: "#c084fc", slot: "orb-2" },
+    { id: "executor", name: "EXECUTOR", role: "Order execution", color: "#00ff9d", slot: "orb-3" },
+    { id: "risk", name: "RISK", role: "Stops and trail", color: "#ff4d6d", slot: "orb-4" },
+  ];
+
+  function lastActionText(feed) {
+    if (!feed) return "—";
+    const bits = [feed.label || feed.detail || feed.symbol || feed.reason].filter(Boolean);
+    const age = fmtAge(feed.ts);
+    if (age !== "—") bits.push(age);
+    return bits.length ? bits.join(" · ") : "—";
+  }
+
+  function buildFiveAgents(evt) {
     const st = (evt && evt.state) || {};
-    const botsList = (evt && evt.bots && evt.bots.bots) || [];
-    const stBots = st.bots || [];
-    const coins = getCoins(evt);
+    const botsPayload = evt && evt.bots;
     const rows = getActivityRows(evt);
-    const acct = (evt && evt.account) || {};
+    const T = global.DeskTruth;
 
-    const findBot = (key) => {
-      const b1 = botsList.find((b) => String(b.key || b.name || "").toLowerCase() === key);
-      const b2 = stBots.find((b) => String(b.name || "").toLowerCase() === key);
-      return { ...(b2 || {}), ...(b1 || {}) };
-    };
-
-    const hbStatus = (b) => {
-      if (b && b.paused) return "paused";
-      if (b && b.alive) return "alive";
-      if (b && b.heartbeat) {
-        const age = (Date.now() - Date.parse(b.heartbeat)) / 1000;
-        if (Number.isFinite(age) && age < 120) return "alive";
-        return "stale";
-      }
-      return "down";
-    };
-
-    const scanB = findBot("scanner");
-    const anaB = findBot("analyst");
-    const braB = findBot("brain");
-    const exeB = findBot("executor");
-    const riskB = findBot("risk");
-
-    const syncAgeSec = evt && evt.fetchedAt ? Math.max(0, Math.round((Date.now() - evt.fetchedAt.getTime()) / 1000)) : null;
-    const pubStatus = syncAgeSec != null && syncAgeSec <= 35 ? "alive" : syncAgeSec != null && syncAgeSec <= 120 ? "stale" : "down";
-    const openCount = Array.isArray(st.open_positions) ? st.open_positions.length : 0;
-    const runningCount = (evt && evt.bots && evt.bots.running != null) ? evt.bots.running : (st.bots_running || 0);
-    const mode = String(st.mode || "LIVE").toUpperCase();
-
-    const decisionsFor = (key) => {
-      const b = findBot(key);
-      if (b && Array.isArray(b.decisions) && b.decisions.length) return b.decisions;
-      return rows.filter((r) => String(r.bot || "").toLowerCase() === key);
-    };
-
-    return [
-      {
-        id: "scanner", name: "SCANNER", role: "New Pairs / PumpPortal", color: "#22d3ee",
-        status: hbStatus(scanB), metric: coins.length + " coins",
-        task: scanB.headline || (coins[0] ? ("Watching $" + coins[0].symbol) : "Listening PumpPortal"),
-        heartbeat: scanB.heartbeat || st.ts, activePulse: coins.length > 0 || hbStatus(scanB) === "alive",
-        decisions: decisionsFor("scanner"), slot: "orb-0",
-      },
-      {
-        id: "analyst", name: "ANALYST", role: "8-Layer Audit & Rank", color: "#a855f7",
-        status: hbStatus(anaB), metric: anaB.score != null ? ("Score " + Math.round(anaB.score)) : ("HB " + fmtAge(anaB.heartbeat)),
-        task: anaB.headline || "Scoring liquidity & rug checks",
-        heartbeat: anaB.heartbeat || st.ts, activePulse: hbStatus(anaB) === "alive",
-        decisions: decisionsFor("analyst"), slot: "orb-1",
-      },
-      {
-        id: "brain", name: "BRAIN", role: "Sizer $4-$5 & Setup", color: "#c084fc",
-        status: hbStatus(braB), metric: braB.size_line || ("HB " + fmtAge(braB.heartbeat)),
-        task: braB.headline || "Evaluating entry setups",
-        heartbeat: braB.heartbeat || st.ts, activePulse: hbStatus(braB) === "alive",
-        decisions: decisionsFor("brain"), slot: "orb-2",
-      },
-      {
-        id: "executor", name: "EXECUTOR", role: "FOMO Sniper Exec", color: "#00ff9d",
-        status: hbStatus(exeB), metric: (exeB.bar && exeB.bar.label) || (openCount > 0 ? (openCount + " open") : "Ready"),
-        task: exeB.headline || (st.lane && st.lane.label) || "Standing by on FOMO",
-        heartbeat: exeB.heartbeat || st.ts, activePulse: openCount > 0 || (exeB.bar && exeB.bar.state && exeB.bar.state !== "idle"),
-        decisions: decisionsFor("executor"), slot: "orb-3",
-      },
-      {
-        id: "risk", name: "RISK", role: "Stop -25% & Trail 20%", color: "#ff4d6d",
-        status: hbStatus(riskB), metric: openCount > 0 ? (openCount + " guarded") : "-25% / -30%",
-        task: riskB.headline || "Enforcing stop & night limit",
-        heartbeat: riskB.heartbeat || st.ts, activePulse: openCount > 0 || hbStatus(riskB) === "alive",
-        decisions: decisionsFor("risk"), slot: "orb-4",
-      },
-      {
-        id: "publisher", name: "PUBLISHER", role: "Live R2 Feed (~9s)", color: "#22d3ee",
-        status: pubStatus, metric: syncAgeSec != null ? (syncAgeSec + "s ago") : "syncing",
-        task: "Streaming R2 JSON telemetry",
-        heartbeat: st.ts, activePulse: pubStatus === "alive",
-        decisions: rows.slice(0, 6), slot: "orb-5",
-      },
-      {
-        id: "telegram", name: "TELEGRAM", role: "Owner Alerts", color: "#f59e0b",
-        status: st.ts ? "alive" : "stale", metric: rows.length + " ops",
-        task: (acct.pushes && acct.pushes.label) || "@GrokWrenBot live alerts",
-        heartbeat: st.ts, activePulse: rows.length > 0,
-        decisions: rows.slice(0, 6), slot: "orb-6",
-      },
-      {
-        id: "desk", name: "DESK", role: "Core Orchestrator", color: "#00ff9d",
-        status: runningCount > 0 || st.ts ? "alive" : "down", metric: mode + " · " + runningCount + " on",
-        task: openCount > 0 ? (openCount + " live position(s)") : "Coordinating 8-agent swarm",
-        heartbeat: st.ts, activePulse: runningCount > 0,
-        decisions: rows.slice(0, 8), slot: "orb-7",
-      },
-    ];
+    return AGENT_META.map((meta) => {
+      const stateBot = T.findStateBot(st, meta.id) || {};
+      const botsBot = T.findBotsBot(botsPayload, meta.id) || {};
+      const heartbeat = stateBot.heartbeat || botsBot.heartbeat || null;
+      const alive = stateBot.alive != null ? stateBot.alive : botsBot.alive;
+      const busy = T.agentBusy(st, meta.id, botsBot);
+      const stt = T.agentStatus({ heartbeat, alive, busy });
+      const queue = T.queueDepth(st, meta.id);
+      const feed = T.feedHead(botsBot);
+      const headline = botsBot.headline || null;
+      const count = T.num(botsBot.count);
+      const decisions = (Array.isArray(botsBot.decisions) && botsBot.decisions.length)
+        ? botsBot.decisions
+        : (Array.isArray(botsBot.feed) && botsBot.feed.length)
+          ? botsBot.feed
+          : rows.filter((r) => String(r.bot || "").toLowerCase() === meta.id);
+      return {
+        ...meta,
+        status: stt.status,
+        heartbeat,
+        heartbeatAge: fmtAge(heartbeat),
+        queue,
+        queueLabel: queue == null ? "—" : String(queue),
+        headline: headline || "—",
+        count,
+        lastAction: lastActionText(feed),
+        feed,
+        activePulse: stt.fresh && stt.busy,
+        decisions,
+        metric: headline || (count != null ? String(count) : "—"),
+        task: lastActionText(feed),
+      };
+    });
   }
 
   let lastAgents = [];
@@ -634,7 +562,7 @@
       const pid = "conduit-" + ag.id;
       const d = `M ${cx.toFixed(1)} ${cy.toFixed(1)} Q ${mx.toFixed(1)} ${my.toFixed(1)} ${nx.toFixed(1)} ${ny.toFixed(1)}`;
 
-      const isActive = ag.status === "alive" && ag.activePulse;
+      const isActive = !!ag.activePulse;
       const strokeOp = isActive ? "0.80" : "0.24";
       const sw = isActive ? "2.2" : "1.2";
       const dur = (2.2 + (idx % 4) * 0.45).toFixed(2);
@@ -662,16 +590,24 @@
     const host = document.getElementById("orbitalNodes");
     if (!host) return;
     host.innerHTML = agents.map((ag) => {
-      const stCls = ag.status === "alive" ? (ag.activePulse ? "is-alive is-pulsing" : "is-alive") : (ag.status === "paused" || ag.status === "stale") ? "is-warn" : "is-down";
+      const stCls = ag.status === "BUSY" ? "is-busy is-pulsing"
+        : ag.status === "IDLE" ? "is-idle"
+        : ag.status === "STALE" ? "is-warn"
+        : "is-down";
       const selCls = selectedAgentId === ag.id ? "is-selected" : "";
       return `
         <button type="button" class="agent-node ${ag.slot} ${stCls} ${selCls}" id="agent-node-${ag.id}" data-agent="${ag.id}" style="--node-accent:${ag.color}">
           <div class="an-top">
             <span class="an-dot"></span>
             <span class="an-name">${esc(ag.name)}</span>
-            <span class="an-metric">${esc(ag.metric)}</span>
+            <span class="an-status">${esc(ag.status)}</span>
           </div>
-          <div class="an-task">${esc(ag.task)}</div>
+          <div class="an-meta">
+            <span data-hb="${esc(ag.heartbeat || "")}">HB ${esc(ag.heartbeatAge)}</span>
+            <span>Q ${esc(ag.queueLabel)}</span>
+          </div>
+          <div class="an-task">${esc(ag.headline)}</div>
+          <div class="an-last">${esc(ag.lastAction)}</div>
         </button>
       `;
     }).join("");
@@ -689,15 +625,15 @@
     const ag = lastAgents.find((a) => a.id === agentId);
     if (!ag) return;
     selectedAgentId = agentId;
-    const stLabel = ag.status === "alive" ? "ONLINE" : ag.status === "paused" ? "PAUSED" : ag.status === "stale" ? "STALE" : "OFFLINE";
+    const stLabel = ag.status || "OFFLINE";
     const rowsHtml = (ag.decisions || []).slice(0, 8).map((r) => {
       const ev = classifyEvent(r);
       return `
         <div class="dr-row">
           <span class="dr-time">${esc(fmtTime(r.ts))}</span>
           <span class="st-badge ${ev.cls}">${esc(ev.label)}</span>
-          <span class="dr-title">${esc(r.title || r.symbol || "Event")}</span>
-          <span class="dr-val">${esc(r.value || r.subtitle || "")}</span>
+          <span class="dr-title">${esc(r.title || r.label || r.symbol || "—")}</span>
+          <span class="dr-val">${esc(r.value || r.detail || r.subtitle || "")}</span>
         </div>
       `;
     }).join("") || '<div class="ck-empty">No recent events recorded for this agent yet.</div>';
@@ -708,13 +644,15 @@
           <div class="dr-kicker">${esc(ag.role)}</div>
           <h3>${esc(ag.name)}</h3>
         </div>
-        <span class="dr-status is-${ag.status}">${stLabel}</span>
+        <span class="dr-status is-${String(stLabel).toLowerCase()}">${esc(stLabel)}</span>
       </div>
       <div class="dr-stats">
-        <div><span>METRIC</span><strong>${esc(ag.metric)}</strong></div>
-        <div><span>HEARTBEAT</span><strong>${esc(fmtAge(ag.heartbeat))} ago</strong></div>
+        <div><span>HEADLINE</span><strong>${esc(ag.headline)}</strong></div>
+        <div><span>HEARTBEAT</span><strong data-hb="${esc(ag.heartbeat || "")}">${esc(ag.heartbeatAge)}</strong></div>
+        <div><span>QUEUE</span><strong>${esc(ag.queueLabel)}</strong></div>
+        <div><span>LAST ACTION</span><strong>${esc(ag.lastAction)}</strong></div>
       </div>
-      <div class="dr-task">${esc(ag.task)}</div>
+      <div class="dr-task">${esc(ag.lastAction)}</div>
       <div class="dr-subhead">RECENT AGENT TELEMETRY</div>
       <div class="dr-list">${rowsHtml}</div>
     `;
@@ -731,7 +669,7 @@
 
     if (scanEl) {
       if (!coins.length) {
-        scanEl.innerHTML = '<div class="ck-empty">Scanning new pairs...</div>';
+        scanEl.innerHTML = '<div class="ck-empty">No scanner coins in coins.json</div>';
       } else {
         scanEl.innerHTML = coins.slice(0, 6).map((c) => {
           const chg = c.change_5m != null ? Number(c.change_5m) : c.h1_change_pct != null ? Number(c.h1_change_pct) : null;
@@ -766,7 +704,7 @@
 
     if (rankEl) {
       if (!coins.length) {
-        rankEl.innerHTML = '<div class="ck-empty">Awaiting ranked setups...</div>';
+        rankEl.innerHTML = '<div class="ck-empty">No ranked coins yet</div>';
       } else {
         // Rank by open > approved/pass > real score descending > watching > rejected
         const ranked = [...coins].sort((a, b) => {
@@ -788,8 +726,10 @@
           const badge = coinRiskBadge(c);
           const isApproved = badge.label === "APPROVED" || badge.label === "OPEN";
           const isRejected = badge.label === "REJECTED";
-          const barW = sc != null ? Math.max(10, sc) : (isApproved ? 76 : isRejected ? 18 : 42);
           const barCls = isApproved ? "bar-ok" : isRejected ? "bar-bad" : "bar-mid";
+          const bar = sc != null
+            ? `<div class="opp-bar ${barCls}"><i style="width:${Math.max(0, Math.min(100, sc)).toFixed(0)}%"></i></div>`
+            : "";
           return `
             <button type="button" class="opp-row ${isApproved ? "is-hot" : isRejected ? "is-dim" : ""}" data-dest="${c.has_audit ? "audit" : "coin"}" data-mint="${esc(c.mint || "")}">
               <div class="opp-top">
@@ -798,7 +738,7 @@
                 <span class="opp-score">${sc != null ? Math.round(sc) : "—"}</span>
                 ${fomoBadge(c, badge)}
               </div>
-              <div class="opp-bar ${barCls}"><i style="width:${barW.toFixed(0)}%"></i></div>
+              ${bar}
             </button>
           `;
         }).join("");
@@ -816,7 +756,7 @@
 
     if (posEl) {
       if (!positions.length) {
-        posEl.innerHTML = '<div class="pos-flat">Flat · Hunting approved setups</div>';
+        posEl.innerHTML = '<div class="pos-flat">No open positions</div>';
       } else {
         posEl.innerHTML = positions.map((p) => renderPositionCard(evt, p)).join("");
       }
@@ -824,11 +764,11 @@
 
     if (feedEl) {
       if (!rows.length) {
-        feedEl.innerHTML = '<div class="ck-empty">Waiting for live events...</div>';
+        feedEl.innerHTML = '<div class="ck-empty">No activity rows yet</div>';
       } else {
         feedEl.innerHTML = rows.slice(0, 6).map((r) => {
           const ev = classifyEvent(r);
-          const ag = inferAgent(r);
+          const ag = r.bot ? String(r.bot).toUpperCase() : "—";
           return `
             <button type="button" class="feed-card" data-dest="${r.kind === "rejected" ? "audit" : "coin"}" data-mint="${esc(r.mint || "")}">
               <div class="fc-top">
@@ -845,6 +785,20 @@
         }).join("");
       }
     }
+  }
+
+  function countWinsLosses(evt) {
+    const orders = getOrders(evt);
+    const closed = orders.filter((o) => o && (o.pnl_usd != null || o.pnl != null || o.realized_pnl != null));
+    if (!closed.length) return null;
+    let wins = 0, losses = 0;
+    closed.forEach((o) => {
+      const pnl = Number(o.pnl_usd ?? o.pnl ?? o.realized_pnl);
+      if (!Number.isFinite(pnl) || pnl === 0) return;
+      if (pnl > 0) wins++;
+      else losses++;
+    });
+    return { wins, losses };
   }
 
   // ---------- 8. Bottom Deck (Recent Orders, Swarm Activity Log, Risk Guard) ----------
@@ -877,30 +831,31 @@
 
     if (riskEl) {
       const cashVal = acct.cash != null ? acct.cash : st.cash;
-      const openN = Array.isArray(st.open_positions) ? st.open_positions.length : 0;
+      const openN = Array.isArray(st.open_positions) ? st.open_positions.length : null;
       const hdrCash = document.getElementById("hdrCash");
       if (hdrCash) hdrCash.textContent = cashVal != null ? global.Screens.formatUsd(cashVal) : "—";
 
-      let wins = 0, losses = 0;
-      rows.forEach((r) => {
-        const t = classifyEvent(r).label;
-        const v = String(r.value || "");
-        if (t === "SELL" && v.startsWith("+")) wins++;
-        if ((t === "SELL" || t === "STOP") && v.startsWith("-")) losses++;
-      });
+      const wl = countWinsLosses(evt);
       const hw = document.getElementById("hudWins");
       const hl = document.getElementById("hudLosses");
-      if (hw) hw.textContent = wins + "W";
-      if (hl) hl.textContent = losses + "L";
+      if (hw) hw.textContent = wl ? (wl.wins + "W") : "—";
+      if (hl) hl.textContent = wl ? (wl.losses + "L") : "—";
 
+      const settings = evt && evt.settings;
+      const T = global.DeskTruth;
+      const ticket = T.settingValue(settings, ["ticket_usd", "size_usd", "ticket"]);
+      const stop = T.settingValue(settings, ["stop_pct", "stop_loss_pct", "sl_pct"]);
+      const trail = T.settingValue(settings, ["trail_pct", "trail"]);
+      const night = T.settingValue(settings, ["night_stop_pct", "night_pct", "night_stop"]);
+      const tp = T.settingValue(settings, ["tp_x", "tp1_x"]);
       riskEl.innerHTML = `
         <div class="rg-grid">
-          <div class="rg-pill"><span>TICKET</span><strong>$4–$5</strong></div>
-          <div class="rg-pill is-risk"><span>STOP LOSS</span><strong>-25%</strong></div>
-          <div class="rg-pill is-ok"><span>TRAIL</span><strong>20% · TP 2x/4x</strong></div>
-          <div class="rg-pill is-risk"><span>NIGHT STOP</span><strong>-30%</strong></div>
+          <div class="rg-pill"><span>TICKET</span><strong>${esc(ticket != null ? global.Screens.formatUsd(ticket) : "—")}</strong></div>
+          <div class="rg-pill is-risk"><span>STOP LOSS</span><strong>${esc(stop != null ? ("-" + String(stop).replace(/^-/, "") + "%") : "—")}</strong></div>
+          <div class="rg-pill is-ok"><span>TRAIL</span><strong>${esc(trail != null || tp != null ? [trail != null ? (trail + "%") : null, tp != null ? ("TP " + tp + "x") : null].filter(Boolean).join(" · ") : "—")}</strong></div>
+          <div class="rg-pill is-risk"><span>NIGHT STOP</span><strong>${esc(night != null ? ("-" + String(night).replace(/^-/, "") + "%") : "—")}</strong></div>
           <div class="rg-pill"><span>CASH</span><strong>${esc(cashVal != null ? global.Screens.formatUsd(cashVal) : "—")}</strong></div>
-          <div class="rg-pill"><span>OPEN</span><strong>${openN}</strong></div>
+          <div class="rg-pill"><span>OPEN</span><strong>${esc(openN != null ? String(openN) : "—")}</strong></div>
         </div>
       `;
     }
@@ -944,14 +899,27 @@
     }
 
     const st = (evt && evt.state) || {};
-    const coins = getCoins(evt);
-    const mode = String(st.mode || "LIVE").toUpperCase();
+    const T = global.DeskTruth;
+    const freshness = T.deskFreshness(st, evt && evt.fetchedAt);
+    T.applyFreshness(document, freshness);
+    if (fieldInst) fieldInst.setLevel(freshness.level);
+
+    const running = (evt.bots && evt.bots.running != null) ? evt.bots.running
+      : (st.bots_running != null ? st.bots_running : null);
+    const watching = st.watching_count != null ? st.watching_count : null;
+    const scans = st.scans_tonight != null ? st.scans_tonight : null;
+    const mode = st.mode ? String(st.mode).toUpperCase() : null;
     const coreReadout = document.getElementById("coreReadout");
     if (coreReadout) {
-      coreReadout.textContent = "COORDINATING SWARM · " + coins.length + " COINS WATCHED · " + mode;
+      const bits = [];
+      if (running != null) bits.push(running + " running");
+      if (watching != null) bits.push(watching + " watching");
+      if (scans != null) bits.push(scans + " scans");
+      if (mode) bits.push(mode);
+      coreReadout.textContent = bits.length ? bits.join(" · ") : "—";
     }
 
-    lastAgents = buildEightAgents(evt);
+    lastAgents = buildFiveAgents(evt);
     renderOrbitalNodes(lastAgents);
     renderLeftRail(evt);
     renderRightRail(evt);
@@ -960,13 +928,41 @@
 
     if (selectedAgentId) renderDrawer(selectedAgentId);
 
-    const sig = String(st.ts || "") + "|" + coins.length + "|" + getActivityRows(evt).length;
-    if (sig !== lastSig) {
+    const sig = String(st.updated_at || st.ts || "");
+    if (sig && sig !== lastSig) {
+      const first = !lastSig;
       lastSig = sig;
-      if (fieldInst) fieldInst.pulse();
+      if (!first && fieldInst && freshness.level === "fresh") fieldInst.pulse();
     }
 
     requestAnimationFrame(() => drawSpiderConduits(lastAgents));
+  }
+
+  function tickLive(evt) {
+    if (!evt || !evt.state || !global.DeskTruth) return;
+    const T = global.DeskTruth;
+    T.applyFreshness(document, T.deskFreshness(evt.state, evt.fetchedAt));
+    document.querySelectorAll(".an-meta [data-hb]").forEach((el) => {
+      const ts = el.getAttribute("data-hb");
+      el.textContent = "HB " + (ts ? fmtAge(ts) : "—");
+    });
+    document.querySelectorAll(".dr-stats [data-hb]").forEach((el) => {
+      const ts = el.getAttribute("data-hb");
+      el.textContent = ts ? fmtAge(ts) : "—";
+    });
+    lastAgents = buildFiveAgents(evt);
+    lastAgents.forEach((ag) => {
+      const node = document.getElementById("agent-node-" + ag.id);
+      if (!node) return;
+      const statusEl = node.querySelector(".an-status");
+      if (statusEl) statusEl.textContent = ag.status;
+      node.classList.toggle("is-busy", ag.status === "BUSY");
+      node.classList.toggle("is-pulsing", !!ag.activePulse);
+      node.classList.toggle("is-idle", ag.status === "IDLE");
+      node.classList.toggle("is-warn", ag.status === "STALE");
+      node.classList.toggle("is-down", ag.status === "OFFLINE");
+    });
+    drawSpiderConduits(lastAgents);
   }
 
   document.addEventListener("click", (e) => {
@@ -1001,5 +997,5 @@
 
   window.addEventListener("resize", () => requestAnimationFrame(() => drawSpiderConduits(lastAgents)));
 
-  global.SwarmCockpit = { render, renderChartSummary, tickPositionHolds };
+  global.SwarmCockpit = { render, renderChartSummary, tickPositionHolds, tickLive };
 })(window);

@@ -1381,7 +1381,7 @@ html, body {
   height: 96px;
   gap: 14px;
   z-index: 5;
-  animation: sunFloat 4s ease-in-out infinite;
+  animation: none;
 }
 .grok-orb.hero-orb i { width: 10px; height: 22px; }
 
@@ -1566,14 +1566,14 @@ body.is-searching .hdr-metrics, body.is-searching .hud-beacon { display: none; }
   height: 132px;
   border: 1.5px solid rgba(0, 255, 157, 0.50);
   box-shadow: 0 0 18px rgba(0, 255, 157, 0.25);
-  animation: spinCW 22s linear infinite;
+  animation: none;
 }
 
 .holo-ring.r2 {
   width: 162px;
   height: 162px;
   border: 1px dashed rgba(34, 211, 238, 0.45);
-  animation: spinCCW 30s linear infinite;
+  animation: none;
 }
 
 .holo-ring.r3 {
@@ -1647,15 +1647,12 @@ body.is-searching .hdr-metrics, body.is-searching .hud-beacon { display: none; }
   text-overflow: ellipsis;
 }
 
-/* 8 Balanced Orbital Coordinates around (50%, 50%) */
-.agent-node.orb-0 { left: 50%; top: 14%; }
-.agent-node.orb-1 { left: 82%; top: 24%; }
-.agent-node.orb-2 { left: 87%; top: 50%; }
-.agent-node.orb-3 { left: 82%; top: 76%; }
-.agent-node.orb-4 { left: 50%; top: 84%; }
-.agent-node.orb-5 { left: 18%; top: 76%; }
-.agent-node.orb-6 { left: 13%; top: 50%; }
-.agent-node.orb-7 { left: 18%; top: 24%; }
+/* 5 live agents around the core */
+.agent-node.orb-0 { left: 50%; top: 13%; }
+.agent-node.orb-1 { left: 84%; top: 34%; }
+.agent-node.orb-2 { left: 76%; top: 76%; }
+.agent-node.orb-3 { left: 24%; top: 76%; }
+.agent-node.orb-4 { left: 16%; top: 34%; }
 
 .core-readout {
   position: relative;
@@ -2810,13 +2807,12 @@ body::-webkit-scrollbar-corner,
   max-width: 100%;
 }
 
-/* Keep widened side nodes inside the center canvas */
-.agent-node.orb-1,
-.agent-node.orb-3 { left: 80%; }
-.agent-node.orb-2 { left: 83%; }
-.agent-node.orb-5,
-.agent-node.orb-7 { left: 20%; }
-.agent-node.orb-6 { left: 17%; }
+/* Keep the five live-agent cards inside the center canvas */
+.agent-node.orb-0 { left: 50%; top: 12%; }
+.agent-node.orb-1 { left: 81%; top: 36%; }
+.agent-node.orb-2 { left: 81%; top: 74%; }
+.agent-node.orb-3 { left: 19%; top: 74%; }
+.agent-node.orb-4 { left: 19%; top: 36%; }
 
 .feed-card {
   flex: 0 0 auto;
@@ -2856,4 +2852,81 @@ body::-webkit-scrollbar-corner,
   .agent-node {
     width: 100%;
   }
+}
+
+/* ==========================================================================
+   V9 — live-data truth: freshness, 5 agents, no decorative loops
+   ========================================================================== */
+.live-tag i {
+  background: var(--tertiary);
+  box-shadow: none;
+}
+.live-tag.is-fresh { color: var(--emerald); }
+.live-tag.is-fresh i { background: var(--emerald); box-shadow: 0 0 8px var(--emerald); }
+.live-tag.is-aging { color: var(--amber, #f59e0b); }
+.live-tag.is-aging i { background: #f59e0b; box-shadow: 0 0 8px rgba(245, 158, 11, 0.7); }
+.live-tag.is-stale,
+.live-tag.is-offline { color: var(--red); }
+.live-tag.is-stale i,
+.live-tag.is-offline i { background: var(--red); box-shadow: none; }
+
+.hud-beacon.is-fresh { border-color: rgba(0, 255, 157, 0.38); background: rgba(0, 255, 157, 0.10); color: var(--emerald); }
+.hud-beacon.is-aging { border-color: rgba(245, 158, 11, 0.45); background: rgba(245, 158, 11, 0.12); color: #f59e0b; }
+.hud-beacon.is-stale,
+.hud-beacon.is-offline { border-color: rgba(255, 77, 109, 0.45); background: rgba(255, 77, 109, 0.12); color: var(--red); }
+.hud-beacon.is-paper.is-fresh { border-color: rgba(245, 158, 11, 0.45); background: rgba(245, 158, 11, 0.12); color: #f59e0b; }
+
+.agent-node {
+  width: 188px;
+  min-height: 78px;
+}
+.an-status {
+  margin-left: auto;
+  font-size: 9px;
+  letter-spacing: 0.08em;
+  color: var(--node-accent);
+}
+.an-meta {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 4px;
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  color: var(--tertiary);
+}
+.an-last {
+  margin-top: 2px;
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  color: rgba(196, 218, 242, 0.72);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.agent-node.is-idle .an-dot { background: #7dd3fc; box-shadow: none; }
+.agent-node.is-busy .an-dot { background: var(--emerald); box-shadow: 0 0 8px var(--emerald); }
+.agent-node.is-warn .an-dot { background: #f59e0b; box-shadow: none; }
+.agent-node.is-down .an-dot { background: var(--red); box-shadow: none; }
+.agent-node.is-idle,
+.agent-node.is-warn,
+.agent-node.is-down { opacity: 0.88; }
+.agent-node.is-pulsing .an-dot {
+  animation: nodeDotPulse 1.8s ease-in-out infinite;
+}
+.agent-node:not(.is-pulsing) .an-dot { animation: none; }
+
+.dr-status.is-idle { background: rgba(125, 211, 252, 0.14); color: #7dd3fc; }
+.dr-status.is-busy { background: rgba(0, 255, 157, 0.14); color: var(--emerald); }
+.dr-status.is-stale { background: rgba(245, 158, 11, 0.16); color: #f59e0b; }
+.dr-status.is-offline { background: rgba(255, 77, 109, 0.16); color: var(--red); }
+.dr-stats { grid-template-columns: 1fr 1fr; }
+
+.neural-arena.is-stale,
+body[data-fresh="stale"] .neural-arena {
+  border-color: rgba(255, 77, 109, 0.28);
+}
+
+@media (max-width: 859px) {
+  .agent-node { width: 100%; min-height: 0; }
 }
