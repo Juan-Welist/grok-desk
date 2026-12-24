@@ -617,7 +617,7 @@
     const sun = document.getElementById("grokSun");
     if (!svg || !arena || !sun) return;
 
-    if (window.innerWidth < 860) {
+    if (window.innerWidth < 1100) {
       svg.innerHTML = "";
       return;
     }
